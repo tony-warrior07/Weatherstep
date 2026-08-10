@@ -1,25 +1,22 @@
 import SwiftUI
-import Playgrounds
-
-@main struct MyApp: App {
-    var body: some Scene {
-        WindowGroup {
-            ContentView()
-        }
-    }
-}
 
 struct ContentView: View {
+    @StateObject private var healthKitManager = HealthKitManager()
+
     var body: some View {
-        Text("Hello, world!")
-            .padding()
+        VStack(spacing: 16) {
+            Image(systemName: "figure.walk")
+                .imageScale(.large)
+                .foregroundStyle(Color.blue)
+            Text("\(Int(healthKitManager.todaySteps)) steps today")
+                .font(.title)
+        }
+        .onAppear {
+            healthKitManager.requestAuthorization()
+        }
     }
 }
 
 #Preview {
     ContentView()
-}
-
-#Playground {
-    _ = 1 + 2
 }
