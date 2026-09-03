@@ -1,0 +1,8 @@
+2026-09-03: HealthKit step unit tests mock a small `HealthStepStore` boundary instead of `HKHealthStore` directly because `HKStatisticsQuery` results are created by HealthKit and are not practical deterministic test fixtures.
+2026-09-03: ContentView uses SwiftUI adaptive foreground styles instead of fixed colors so the UI follows the system light/dark appearance automatically.
+2026-09-04: The calories-burned chart uses zero-value one-hour placeholder buckets in `ContentView` so the Swift Charts structure and styling can be reviewed before a real calorie data source is selected.
+2026-09-05: ActivityCaloriesChartView card background switched from hardcoded gray to `Color(.systemBackground)` for adaptive light/dark mode support, matching ContentView's approach.
+2026-09-05: ActivityCaloriesChartView card background switched from hardcoded gray to `Color(.systemBackground)` for adaptive light/dark mode support, matching ContentView's approach.
+2026-09-05: Title font changed from `.headline` to `.title2.bold()` per spec requirement of "large system font" — `.title2` is the closest large-weighted system type that remains readable at card scale.
+2026-09-05: Bar width fixed at 8pt with corner radius of 4 creates a perfect capsule (pill) shape as specified; bars only render for hours with non-zero calories, leaving gaps where activity was zero.
+2026-09-05: ContentView replaced placeholder chart with ActivityCaloriesChartView. Removed unused ClockFormat enum and helper methods (timeRangeLabel, twelveHourRangeLabel, etc.) from ContentView since they moved to the dedicated chart view file.
