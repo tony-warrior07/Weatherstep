@@ -14,7 +14,7 @@ struct ContentView: View {
     // App-wide background: fixed light theme gray (#D7D9D7), fixed dark theme gray (#4C5454).
     private var appBackgroundColor: Color {
         if colorScheme == .dark {
-            return Color(red: 76 / 255, green: 84 / 255, blue: 84 / 255) // #4C5454
+            return Color(red: 54 / 255, green: 54 / 255, blue: 55 / 255) // #4C5454
         } else {
             return Color(red: 215 / 255, green: 217 / 255, blue: 215 / 255) // #D7D9D7
         }

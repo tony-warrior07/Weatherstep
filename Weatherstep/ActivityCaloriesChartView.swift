@@ -29,7 +29,7 @@ struct ActivityCaloriesChartView: View {
 
                 Text("Most active period: \(mostActivePeriod)")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondary, Color(.darkGray))
             }
 
             // Chart Area — sits below the header with generous vertical whitespace.
@@ -43,7 +43,7 @@ struct ActivityCaloriesChartView: View {
                         width: .fixed(8) // Clean, thin bars matching reference proportions
                     )
                     // Custom vibrant purple color matching reference image
-                    .foregroundStyle(Color(red: 161 / 255, green: 45 / 255, blue: 253 / 255))
+                    .foregroundStyle(Color(red: 209 / 255, green: 131 / 255, blue: 201 / 255))
                     // Corner radius of 4 on a width of 8 creates a perfect capsule (rounded top & bottom)
                     .cornerRadius(4)
                 }
@@ -53,7 +53,7 @@ struct ActivityCaloriesChartView: View {
                 AxisMarks(values: [0, 6, 12, 18, 24]) { value in
                     // AxisGridLine draws the thin baseline across the bottom
                     AxisGridLine()
-                        .foregroundStyle(.secondary.opacity(0.3))
+                        .foregroundStyle(.secondary.opacity(1.0))
 
                     // Small ticks below the baseline matching the reference
                     AxisTick(stroke: StrokeStyle(lineWidth: 1))
@@ -64,11 +64,11 @@ struct ActivityCaloriesChartView: View {
                             if hour == 24 {
                                 Text("(h)")
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.secondary, Color(.darkGray))
                             } else {
                                 Text("\(hour)")
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.secondary, Color(.darkGray))
                             }
                         }
                     }
@@ -85,9 +85,9 @@ struct ActivityCaloriesChartView: View {
         .padding(28) // Comfortable padding inside the card
         .background {
             if colorScheme == .dark {
-                Color(red: 90 / 255, green: 98 / 255, blue: 98 / 255)
+                Color(red: 65 / 255, green: 65 / 255, blue: 65 / 255)
             } else {
-                Color(red: 198 / 255, green: 199 / 255, blue: 198 / 255)
+                Color(red: 205 / 255, green: 207 / 255, blue: 205 / 255)
             }
         }
         // Smoothly rounded corners with a continuous shape style (~30pt radius).
