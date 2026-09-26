@@ -12,16 +12,13 @@ struct HourlyCalorieBucket: Identifiable, Equatable {
 }
 
 struct ActivityCaloriesChartView: View {
-    /// Holds the 24-hour randomized mock calorie data.
-    /// We use @State to generate this data once on view initialization,
-    /// preventing the bars from shifting randomly when the view redraws.
+    /// Holds the 24-hour mock calorie data, generated once so bars don't shift
+    /// randomly on redraw.
     @State private var mockData: [HourlyCalorieBucket] = []
-
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            // Header: Bold Title and Muted Active Period Subtitle
+            // Header: bold title and muted active-period subtitle.
             VStack(alignment: .leading, spacing: 4) {
                 Text("Activity calories")
                     .font(.title2.bold())
@@ -29,10 +26,11 @@ struct ActivityCaloriesChartView: View {
 
                 Text("Most active period: \(mostActivePeriod)")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary, Color(.darkGray))
+                    .foregroundStyle(.secondary)
             }
 
-            // Chart Area — sits below the header with generous vertical whitespace.
+            // Chart area — bars in the single accent color, thin capsules per
+            // the established card style.
             Chart {
                 ForEach(mockData) { bucket in
                     BarMark(
@@ -40,22 +38,19 @@ struct ActivityCaloriesChartView: View {
                         // to prevent overlap with tick boundaries and match the reference image style.
                         x: .value("Time", Double(bucket.startHour) + 0.5),
                         y: .value("Calories", bucket.caloriesBurned),
-                        width: .fixed(8) // Clean, thin bars matching reference proportions
+                        width: .fixed(8)
                     )
-                    // Custom vibrant purple color matching reference image
-                    .foregroundStyle(Color(red: 209 / 255, green: 131 / 255, blue: 201 / 255))
-                    // Corner radius of 4 on a width of 8 creates a perfect capsule (rounded top & bottom)
+                    .foregroundStyle(Theme.accent)
+                    // Corner radius of 4 on a width of 8 creates a perfect capsule.
                     .cornerRadius(4)
                 }
             }
-            // Baseline and custom X-axis labels at 0, 6, 12, 18, and (h) at the far right
+            // Baseline and custom X-axis labels at 0, 6, 12, 18, and (h) at the far right.
             .chartXAxis {
                 AxisMarks(values: [0, 6, 12, 18, 24]) { value in
-                    // AxisGridLine draws the thin baseline across the bottom
                     AxisGridLine()
                         .foregroundStyle(.secondary.opacity(1.0))
 
-                    // Small ticks below the baseline matching the reference
                     AxisTick(stroke: StrokeStyle(lineWidth: 1))
                         .foregroundStyle(.secondary.opacity(0.3))
 
@@ -64,35 +59,26 @@ struct ActivityCaloriesChartView: View {
                             if hour == 24 {
                                 Text("(h)")
                                     .font(.caption)
-                                    .foregroundStyle(.secondary, Color(.darkGray))
+                                    .foregroundStyle(.secondary)
                             } else {
                                 Text("\(hour)")
                                     .font(.caption)
-                                    .foregroundStyle(.secondary, Color(.darkGray))
+                                    .foregroundStyle(.secondary)
                             }
                         }
                     }
                 }
             }
-            // Hide the Y-axis entirely per reference image
+            // Hide the Y-axis entirely per reference image.
             .chartYAxis(.hidden)
-            // Fix the x domain from 0 to 24 so the baseline covers the full 24-hour range
+            // Fix the x domain from 0 to 24 so the baseline covers the full 24-hour range.
             .chartXScale(domain: 0...24)
-            // Add vertical headroom for the bars
+            // Add vertical headroom for the bars.
             .chartYScale(domain: 0...yAxisLimit)
-            .frame(height: 120) // Proportional height for a compact card look
+            .frame(height: 120)
         }
-        .padding(28) // Comfortable padding inside the card
-        .background {
-            if colorScheme == .dark {
-                Color(red: 65 / 255, green: 65 / 255, blue: 65 / 255)
-            } else {
-                Color(red: 205 / 255, green: 207 / 255, blue: 205 / 255)
-            }
-        }
-        // Smoothly rounded corners with a continuous shape style (~30pt radius).
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .frame(maxWidth: 360) // Keep the card from stretching excessively
+        .themedCard()
+        .frame(maxWidth: 360)
         .onAppear {
             if mockData.isEmpty {
                 mockData = generateMockCalorieData()

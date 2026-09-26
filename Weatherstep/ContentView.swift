@@ -1,69 +1,208 @@
 import SwiftUI
 
+// Dashboard: hero step count, live session metrics, map snapshot, calorie chart.
+// Apple design philosophy — clarity (one hero number), deference (content over
+// chrome, semantic styles), depth (single accent, continuous-corner cards).
 struct ContentView: View {
     @StateObject private var healthKitManager = HealthKitManager()
+    // @ObservedObject (not a plain let) so the dashboard re-renders on every
+    // published elapsedTime/totalDistance update and the live time actually
+    // ticks while a workout runs on the Workout tab. Non-optional: RootView
+    // always owns and supplies the shared manager.
+    @ObservedObject var workoutManager: WorkoutSessionManager
+
     #if DEBUG
-    // Stores the debug-only manual step value so developers can exercise the UI without changing real HealthKit data.
+    // Debug-only manual step value for exercising the UI without HealthKit data.
     @State private var debugStepOverride = 0.0
-    // Keeps the manual override hidden until needed, avoiding debug controls in the normal development UI.
-    @State private var showsDebugStepOverride = false
+    // Presents the debug step override sheet from the hamburger menu.
+    @State private var showsDebugStepSheet = false
+    // Debug overrides for the workout session's elapsed time and distance.
+    @State private var debugElapsedTime = 0.0
+    @State private var debugDistance = 0.0
+    // Presents the debug workout override sheet from the hamburger menu.
+    @State private var showsDebugWorkoutSheet = false
     #endif
 
-    @Environment(\.colorScheme) private var colorScheme
-
-    // App-wide background: fixed light theme gray (#D7D9D7), fixed dark theme gray (#4C5454).
-    private var appBackgroundColor: Color {
-        if colorScheme == .dark {
-            return Color(red: 54 / 255, green: 54 / 255, blue: 55 / 255) // #4C5454
-        } else {
-            return Color(red: 215 / 255, green: 217 / 255, blue: 215 / 255) // #D7D9D7
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 20) {
+                    heroStepCount
+                    sessionMetricsRow
+                    MapSnapshotCard(coordinate: workoutManager.lastLocation?.coordinate)
+                        .frame(height: 240)
+                        .themedCard(padding: 0)
+                    ActivityCaloriesChartView()
+                }
+                .padding(.horizontal)
+            }
+            .navigationTitle("Dashboard")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                #if DEBUG
+                ToolbarItem(placement: .topBarTrailing) {
+                    debugMenu
+                }
+                #endif
+            }
+        }
+        .appBackground() // background bleeds under tab bar; content stays above it
+        .onAppear {
+            healthKitManager.requestAuthorization()
         }
     }
 
-    var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "figure.walk")
-                .imageScale(.large)
-                // Uses the adaptive primary foreground color so the icon follows light and dark mode automatically.
+    // MARK: - Dashboard sections
+
+    // Hero metric: today's step count in large rounded type. The single
+    // dominant element the rest of the screen supports.
+    private var heroStepCount: some View {
+        VStack(spacing: 4) {
+            Text("\(Int(healthKitManager.todaySteps))")
+                .font(Theme.hero(64))
+                .contentTransition(.numericText())
                 .foregroundStyle(.primary)
-            Text("\(Int(healthKitManager.todaySteps)) steps today")
-                .font(.title)
-                // Adds breathing room before the calories chart without changing the debug controls' internal spacing.
-                .padding(.bottom, 12)
+            Text("steps today")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 8)
+    }
 
-            // Calories-burned bar chart with an adaptive background that sits a shade off the app background.
-            ActivityCaloriesChartView()
+    // Live distance and elapsed time from the shared workout manager, styled as
+    // supporting metrics under the hero number.
+    private var sessionMetricsRow: some View {
+        HStack(spacing: 24) {
+            metric(value: String(format: "%.1f", workoutManager.totalDistance / 1000) + " km",
+                   label: "Distance")
+            metric(value: formatElapsed(workoutManager.elapsedTime),
+                   label: "Time")
+        }
+        .frame(maxWidth: .infinity)
+    }
 
-            #if DEBUG
-            // Adds a debug-only override surface that is compiled out of release builds entirely.
-            Button(showsDebugStepOverride ? "Hide debug step override" : "Show debug step override") {
-                showsDebugStepOverride.toggle()
+    private func metric(value: String, label: String) -> some View {
+        VStack(spacing: 2) {
+            Text(value)
+                .font(Theme.hero(24, weight: .semibold))
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .foregroundStyle(.primary)
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    // MARK: - Debug menu (debug builds only)
+
+    // Compact hamburger menu in the top-right corner; menu items open small
+    // sheets because Menu items cannot contain text fields.
+    private var debugMenu: some View {
+        Menu {
+            Button {
+                showsDebugStepSheet = true
+            } label: {
+                Label("Debug steps…", systemImage: "shoe.2.fill")
             }
-            .font(.caption)
+            Button {
+                showsDebugWorkoutSheet = true
+            } label: {
+                Label("Debug workout…", systemImage: "timer")
+            }
+        } label: {
+            Image(systemName: "line.3.horizontal")
+        }
+        .sheet(isPresented: $showsDebugStepSheet) {
+            debugStepSheet
+        }
+        .sheet(isPresented: $showsDebugWorkoutSheet) {
+            debugWorkoutSheet
+        }
+    }
 
-            if showsDebugStepOverride {
-                // Provides a manual step-count input for simulator/device checks that cannot rely on live walking data.
+    // Sheet with the manual step-count input: a visible label above the field
+    // plus a short explanatory caption; Apply writes and dismisses.
+    private var debugStepSheet: some View {
+        VStack(spacing: 16) {
+            Text("Debug step override")
+                .font(.headline)
+            Text("Enter a manual step count to override today's HealthKit total.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Steps")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
                 TextField("Debug steps", value: $debugStepOverride, format: .number)
                     .textFieldStyle(.roundedBorder)
                     .keyboardType(.numberPad)
-                    .frame(maxWidth: 180)
-                Button("Apply debug steps") {
-                    healthKitManager.overrideTodayStepsForDebug(debugStepOverride)
-                }
-                .font(.caption)
             }
-            #endif
+            Button("Apply debug steps") {
+                healthKitManager.overrideTodayStepsForDebug(debugStepOverride)
+                showsDebugStepSheet = false
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Theme.accent)
         }
-        // Expands the content to fill the window and paints the app-wide background across the whole screen.
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(appBackgroundColor)
-        .ignoresSafeArea()
-        .onAppear {
-            healthKitManager.requestAuthorization()
+        .presentationDetents([.medium])
+        .padding()
+    }
+
+    // Sheet with the time/distance overrides: labeled fields side by side;
+    // Apply writes both through the shared manager and dismisses.
+    private var debugWorkoutSheet: some View {
+        VStack(spacing: 16) {
+            Text("Debug workout override")
+                .font(.headline)
+            Text("Manually set the live session's elapsed time and distance.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            HStack(alignment: .top, spacing: 16) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Time (s)")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    TextField("Time (s)", value: $debugElapsedTime, format: .number)
+                        .textFieldStyle(.roundedBorder)
+                        .keyboardType(.numberPad)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Distance (m)")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    TextField("Distance (m)", value: $debugDistance, format: .number)
+                        .textFieldStyle(.roundedBorder)
+                        .keyboardType(.numberPad)
+                }
+            }
+            Button("Apply debug workout") {
+                workoutManager.overrideWorkoutDataForDebug(elapsedTime: debugElapsedTime, totalDistance: debugDistance)
+                showsDebugWorkoutSheet = false
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Theme.accent)
+        }
+        .presentationDetents([.medium])
+        .padding()
+    }
+
+    // Formats seconds as hh:mm:ss when an hour or more has elapsed, otherwise
+    // mm:ss with zero-padded fields; shared style with the workout screen.
+    private func formatElapsed(_ time: TimeInterval) -> String {
+        let totalSeconds = Int(time)
+        let hours = totalSeconds / 3600
+        let minutes = (totalSeconds % 3600) / 60
+        let seconds = totalSeconds % 60
+        if hours > 0 {
+            return "\(hours):\(String(format: "%02d", minutes)):\(String(format: "%02d", seconds))"
+        } else {
+            return "\(minutes):\(String(format: "%02d", seconds))"
         }
     }
 }
 
 #Preview {
-    ContentView()
+    RootView()
 }

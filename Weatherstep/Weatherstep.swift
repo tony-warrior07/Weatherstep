@@ -4,7 +4,7 @@ import SwiftUI
 struct WeatherstepApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootView()
         }
     }
 }
