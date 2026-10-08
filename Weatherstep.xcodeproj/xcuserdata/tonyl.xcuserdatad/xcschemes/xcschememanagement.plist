@@ -12,7 +12,30 @@
 		<key>Weatherstep.xcscheme_^#shared#^_</key>
 		<dict>
 			<key>orderHint</key>
+			<integer>1</integer>
+		</dict>
+		<key>WeatherstepWidgets.xcscheme_^#shared#^_</key>
+		<dict>
+			<key>orderHint</key>
 			<integer>0</integer>
+		</dict>
+	</dict>
+	<key>SuppressBuildableAutocreation</key>
+	<dict>
+		<key>000000000000000100000000</key>
+		<dict>
+			<key>primary</key>
+			<true/>
+		</dict>
+		<key>5A75A3F630499A3E006CD98B</key>
+		<dict>
+			<key>primary</key>
+			<true/>
+		</dict>
+		<key>5AB0B6F5302A086F00C5D140</key>
+		<dict>
+			<key>primary</key>
+			<true/>
 		</dict>
 	</dict>
 </dict>

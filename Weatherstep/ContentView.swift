@@ -1,8 +1,8 @@
 import SwiftUI
 
-// Dashboard: hero step count, live session metrics, map snapshot, calorie chart.
-// Apple design philosophy — clarity (one hero number), deference (content over
-// chrome, semantic styles), depth (single accent, continuous-corner cards).
+// Dashboard: weather header, hero step count, live session metrics, map snapshot,
+// calorie chart. Apple design philosophy — clarity (one hero number), deference
+// (content over chrome, semantic styles), depth (single accent, continuous-corner cards).
 struct ContentView: View {
     @StateObject private var healthKitManager = HealthKitManager()
     // @ObservedObject (not a plain let) so the dashboard re-renders on every
@@ -10,6 +10,10 @@ struct ContentView: View {
     // ticks while a workout runs on the Workout tab. Non-optional: RootView
     // always owns and supplies the shared manager.
     @ObservedObject var workoutManager: WorkoutSessionManager
+
+    // Weather drives the palette and the header card. Owned by RootView so both
+    // tabs read one forecast instead of fetching separately.
+    @ObservedObject var weatherStore: WeatherStore
 
     #if DEBUG
     // Debug-only manual step value for exercising the UI without HealthKit data.
@@ -21,12 +25,15 @@ struct ContentView: View {
     @State private var debugDistance = 0.0
     // Presents the debug workout override sheet from the hamburger menu.
     @State private var showsDebugWorkoutSheet = false
+    // Which condition the "Sample data" weather source should simulate.
+    @State private var debugMockCondition = WeatherPreferences.storedMockCondition()
     #endif
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 20) {
+                    WeatherHeaderCard(store: weatherStore)
                     heroStepCount
                     sessionMetricsRow
                     MapSnapshotCard(coordinate: workoutManager.lastLocation?.coordinate)
@@ -95,11 +102,32 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Debug menu (debug builds only)
+    // Formats seconds as hh:mm:ss when an hour or more has elapsed, otherwise
+    // mm:ss with zero-padded fields; shared style with the workout screen.
+    private func formatElapsed(_ time: TimeInterval) -> String {
+        let totalSeconds = Int(time)
+        let hours = totalSeconds / 3600
+        let minutes = (totalSeconds % 3600) / 60
+        let seconds = totalSeconds % 60
+        if hours > 0 {
+            return "\(hours):\(String(format: "%02d", minutes)):\(String(format: "%02d", seconds))"
+        } else {
+            return "\(minutes):\(String(format: "%02d", seconds))"
+        }
+    }
+}
 
+// MARK: - Debug menu (debug builds only)
+
+#if DEBUG
+extension ContentView {
     // Compact hamburger menu in the top-right corner; menu items open small
     // sheets because Menu items cannot contain text fields.
-    private var debugMenu: some View {
+    //
+    // The whole debug surface is wrapped in `#if DEBUG`: it reads state that only
+    // exists in debug builds, so leaving it unconditional breaks the Release
+    // build (which is exactly the build TestFlight ships).
+    var debugMenu: some View {
         Menu {
             Button {
                 showsDebugStepSheet = true
@@ -111,6 +139,19 @@ struct ContentView: View {
             } label: {
                 Label("Debug workout…", systemImage: "timer")
             }
+            Section("Weather") {
+                Picker("Source", selection: $weatherStore.sourcePreference) {
+                    ForEach(WeatherSourcePreference.allCases, id: \.self) { preference in
+                        Text(preference.displayName).tag(preference)
+                    }
+                }
+                Picker("Sample condition", selection: mockConditionBinding) {
+                    ForEach(WeatherCondition.allCases, id: \.self) { condition in
+                        Text(condition.displayName).tag(condition)
+                    }
+                }
+                Text(weatherSourceSummary)
+            }
         } label: {
             Image(systemName: "line.3.horizontal")
         }
@@ -120,6 +161,31 @@ struct ContentView: View {
         .sheet(isPresented: $showsDebugWorkoutSheet) {
             debugWorkoutSheet
         }
+    }
+
+    // Writes the sample condition and immediately refetches, so switching to
+    // "Thunderstorms" shows the themed palette and the safety alert at once.
+    private var mockConditionBinding: Binding<WeatherCondition> {
+        Binding(
+            get: { debugMockCondition },
+            set: { newValue in
+                debugMockCondition = newValue
+                WeatherPreferences.storeMockCondition(newValue)
+                Task { await weatherStore.refresh(force: true) }
+            }
+        )
+    }
+
+    // Plain-language state line: which source actually answered, or why none
+    // could. This is the only place the WeatherKit fallback is visible.
+    private var weatherSourceSummary: String {
+        if let source = weatherStore.activeSource {
+            return "Active source: \(source.displayName)"
+        }
+        if case .unavailable(let reason) = weatherStore.status {
+            return "Unavailable — \(reason)"
+        }
+        return "No forecast yet"
     }
 
     // Sheet with the manual step-count input: a visible label above the field
@@ -187,21 +253,8 @@ struct ContentView: View {
         .presentationDetents([.medium])
         .padding()
     }
-
-    // Formats seconds as hh:mm:ss when an hour or more has elapsed, otherwise
-    // mm:ss with zero-padded fields; shared style with the workout screen.
-    private func formatElapsed(_ time: TimeInterval) -> String {
-        let totalSeconds = Int(time)
-        let hours = totalSeconds / 3600
-        let minutes = (totalSeconds % 3600) / 60
-        let seconds = totalSeconds % 60
-        if hours > 0 {
-            return "\(hours):\(String(format: "%02d", minutes)):\(String(format: "%02d", seconds))"
-        } else {
-            return "\(minutes):\(String(format: "%02d", seconds))"
-        }
-    }
 }
+#endif
 
 #Preview {
     RootView()

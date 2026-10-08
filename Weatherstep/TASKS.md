@@ -1,20 +1,78 @@
 # Weatherstep — TASKS
 
+Granular checklist. Check off as you go; keep in sync with DECISIONS.md.
+
 ## Phase 0 — Setup
 - [x] Xcode installed, empty SwiftUI project builds and runs on simulator
 - [x] Git repo initialized, first commit
-- [ ] Apple Developer Program paid membership (needed before HealthKit/WeatherKit work fully, before App Store submission)
+- [ ] Apple Developer Program paid membership (needed before WeatherKit,
+      external TestFlight, and App Store submission — not before)
 
-## Phase 1 — v1 MVP milestones
+## Phase 1 — Core MVP (dev)
 - [x] Learn just enough Swift/SwiftUI to read agent output
 - [x] Scaffold project, prove HealthKit permission + step read works
-- [x] Basic Dashboard: Step counter and chart
-- [ ] GPS session tracking (Open Workout mode only — no routes, no duration goals yet)
-- [ ] WeatherKit integration + predictive weather timeline (the core differentiator — budget extra time)
-- [ ] Live Activity / Dynamic Island weather alert
-- [ ] Dashboard polish: quick-start button, weather header, outfit-advice copy
-- [ ] TestFlight to 5–10 real runners/hikers
-- [ ] Fix issues found in testing, submit to App Store
+- [x] Basic Dashboard: step counter and calories-by-hour chart
+- [x] GPS session tracking (Open Workout mode only) — WorkoutSessionManager
+      + WorkoutSessionView
+- [x] Tab navigation between dashboard/workout (confirm this was an
+      intentional follow-up request vs. agent scope creep — see
+      DECISIONS.md 2026-09-07 entry)
 
-## Decisions log
-(one line per non-obvious call — see DECISIONS.md if you split it out)
+## Phase 2 — Validation (gates Phase 3)
+- [ ] Write a short interview script (see ROADMAP.md Section 6)
+- [ ] Recruit 10–15 real runners/hikers (not team/mentors)
+- [ ] Conduct interviews, write up findings in a short notes doc
+- [ ] Decide: does the safety/comfort split concept land as-is, or need
+      adjustment, before building it
+
+## Phase 3 — Weather engine (after Phase 2)
+- [ ] Design safety-vs-comfort weather split in detail (what counts as a
+      "safety" condition vs. "comfort")
+- [ ] Build `WeatherProvider` protocol/interface (one function, e.g.
+      `fetchForecast(for:duration:)`) before touching WeatherKit directly
+- [ ] Implement a WeatherKit-backed conformance to `WeatherProvider`
+- [ ] Wire up safety alerts (always-on) using the provider
+- [ ] Wire up comfort forecasting timeline (opt-in toggle in settings)
+- [ ] Add next-1-hour forecast for Open Workout sessions
+- [ ] Live Activity / Dynamic Island safety alert UI
+- [ ] Dashboard polish: weather header, plain-conditions outfit advice (no
+      per-garment personalization — rejected, see ROADMAP.md Section 4)
+
+## Phase 4 — Compliance (before first public TestFlight)
+- [ ] Add `PrivacyInfo.xcprivacy` to the Xcode project (declare
+      `UserDefaults` and any other Required Reason APIs actually used)
+- [ ] Fill out App Privacy Nutrition Label in App Store Connect (Health &
+      Fitness + Location categories; not linked to identity; not used for
+      tracking)
+- [ ] Host PRIVACY.md content as a web page with a stable URL (needed for
+      App Store Connect submission field)
+- [ ] Add an in-app Impressum screen (Settings → About) using IMPRESSUM.md
+- [ ] Add the safety-disclaimer language (PRIVACY.md / ROADMAP.md) to
+      onboarding or directly on the safety-alert feature
+- [ ] Fill in real placeholders in PRIVACY.md and IMPRESSUM.md (name,
+      address, email) before either goes live anywhere
+- [ ] Before monetizing or scaling past a small TestFlight group: get
+      Privacy Policy, Impressum, and any future ToS reviewed by a lawyer
+
+## Phase 5 — Testing & Launch
+- [ ] TestFlight to 5–10 real runners/hikers
+- [ ] Fix issues found in testing
+- [ ] Submit to App Store
+
+## Housekeeping (DECISIONS.md)
+- [ ] Dedupe the duplicate 2026-09-05 entry (ActivityCaloriesChartView
+      background color, logged twice)
+- [ ] Confirm the 2026-09-07 TabView/navigation addition was requested,
+      not the agent overriding the "no navigation yet" instruction from
+      the WorkoutSessionView prompt
+
+## Not scheduled (v2+, see ROADMAP.md)
+- [ ] Set Duration Goal mode
+- [ ] Create New Route mode
+- [ ] 7-Day Goal Graph
+- [ ] Animated weather-adaptive background
+- [ ] Route reuse, elevation/splits, ghost-pace
+- [ ] watchOS companion app
+- [ ] Leaderboard preview
+- [ ] Terrain/plant differentiator (gated behind validation)
+- [ ] Monetization implementation (gated behind team/mentor decision)

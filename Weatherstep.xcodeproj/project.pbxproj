@@ -6,6 +6,10 @@
 	objectVersion = 90;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		5AB0B6FA302A086F00C5D145 /* WeatherstepWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5AB0B6F2302A086F00C5D13D /* WeatherstepWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		5A75A3FB30499A3E006CD98B /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -14,11 +18,31 @@
 			remoteGlobalIDString = 000000000000000100000000;
 			remoteInfo = Weatherstep;
 		};
+		5AB0B6FE302A086F00C5D149 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5AB0B6F5302A086F00C5D140;
+			remoteInfo = WeatherstepWidgets;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		5AB0B6F9302A086F00C5D144 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			dstPath = "";
+			dstSubfolder = PlugIns;
+			files = (
+				5AB0B6FA302A086F00C5D145 /* WeatherstepWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		000000000000000000000120 /* Weatherstep.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Weatherstep.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A75A3F730499A3E006CD98B /* WeatherstepTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WeatherstepTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5AB0B6F2302A086F00C5D13D /* WeatherstepWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WeatherstepWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -28,6 +52,13 @@
 				Info.plist,
 			);
 			target = 000000000000000100000000 /* Weatherstep */;
+		};
+		5AB0B6F4302A086F00C5D13F /* Exceptions for "WeatherstepWidgets" folder in "WeatherstepWidgets" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 5AB0B6F5302A086F00C5D140 /* WeatherstepWidgets */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -45,6 +76,19 @@
 			path = WeatherstepTests;
 			sourceTree = "<group>";
 		};
+		5AB0B6F1302A086F00C5D13C /* WeatherstepActivity */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = WeatherstepActivity;
+			sourceTree = "<group>";
+		};
+		5AB0B6F3302A086F00C5D13E /* WeatherstepWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				5AB0B6F4302A086F00C5D13F /* Exceptions for "WeatherstepWidgets" folder in "WeatherstepWidgets" target */,
+			);
+			path = WeatherstepWidgets;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -58,6 +102,11 @@
 			files = (
 			);
 		};
+		5AB0B6FC302A086F00C5D147 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -65,7 +114,9 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000010 /* Weatherstep */,
+				5AB0B6F1302A086F00C5D13C /* WeatherstepActivity */,
 				5A75A3F830499A3E006CD98B /* WeatherstepTests */,
+				5AB0B6F3302A086F00C5D13E /* WeatherstepWidgets */,
 				000000000000000000000020 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -75,6 +126,7 @@
 			children = (
 				000000000000000000000120 /* Weatherstep.app */,
 				5A75A3F730499A3E006CD98B /* WeatherstepTests.xctest */,
+				5AB0B6F2302A086F00C5D13D /* WeatherstepWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -89,11 +141,16 @@
 				000000000000000120000000 /* Sources */,
 				000000000000000130000000 /* Frameworks */,
 				000000000000000140000000 /* Resources */,
+				5AB0B6F9302A086F00C5D144 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
+			dependencies = (
+				5AB0B6FF302A086F00C5D14A /* PBXTargetDependency */,
+			);
 			fileSystemSynchronizedGroups = (
 				000000000000000000000010 /* Weatherstep */,
+				5AB0B6F1302A086F00C5D13C /* WeatherstepActivity */,
 			);
 			name = Weatherstep;
 			productName = MyApp;
@@ -121,6 +178,25 @@
 			productReference = 5A75A3F730499A3E006CD98B /* WeatherstepTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		5AB0B6F5302A086F00C5D140 /* WeatherstepWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5AB0B6F6302A086F00C5D141 /* Build configuration list for PBXNativeTarget "WeatherstepWidgets" */;
+			buildPhases = (
+				5AB0B6FB302A086F00C5D146 /* Sources */,
+				5AB0B6FC302A086F00C5D147 /* Frameworks */,
+				5AB0B6FD302A086F00C5D148 /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				5AB0B6F1302A086F00C5D13C /* WeatherstepActivity */,
+				5AB0B6F3302A086F00C5D13E /* WeatherstepWidgets */,
+			);
+			name = WeatherstepWidgets;
+			productName = WeatherstepWidgets;
+			productReference = 5AB0B6F2302A086F00C5D13D /* WeatherstepWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -137,6 +213,9 @@
 					5A75A3F630499A3E006CD98B = {
 						CreatedOnToolsVersion = 27.0;
 						TestTargetID = 000000000000000100000000;
+					};
+					5AB0B6F5302A086F00C5D140 = {
+						CreatedOnToolsVersion = 27.0;
 					};
 				};
 			};
@@ -156,6 +235,7 @@
 			targets = (
 				000000000000000100000000 /* Weatherstep */,
 				5A75A3F630499A3E006CD98B /* WeatherstepTests */,
+				5AB0B6F5302A086F00C5D140 /* WeatherstepWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -167,6 +247,11 @@
 			);
 		};
 		5A75A3F530499A3E006CD98B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		5AB0B6FD302A086F00C5D148 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
 			);
@@ -184,6 +269,11 @@
 			files = (
 			);
 		};
+		5AB0B6FB302A086F00C5D146 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -191,6 +281,11 @@
 			isa = PBXTargetDependency;
 			target = 000000000000000100000000 /* Weatherstep */;
 			targetProxy = 5A75A3FB30499A3E006CD98B /* PBXContainerItemProxy */;
+		};
+		5AB0B6FF302A086F00C5D14A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5AB0B6F5302A086F00C5D140 /* WeatherstepWidgets */;
+			targetProxy = 5AB0B6FE302A086F00C5D149 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -343,6 +438,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "We use your step data to track your daily activity.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Used to track your distance and pace while you are running or walking with the screen open.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -357,8 +453,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "devplaceholder.$(PROJECT_UNIQUE_VALUE:identifier).$(PRODUCT_NAME:identifier)";
-				"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]" = com.tonyluebeck.weatherstep;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tonyluebeck.weatherstep;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
@@ -390,6 +485,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "We use your step data to track your daily activity.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Used to track your distance and pace while you are running or walking with the screen open.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -404,8 +500,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "devplaceholder.$(PROJECT_UNIQUE_VALUE:identifier).$(PRODUCT_NAME:identifier)";
-				"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]" = com.tonyluebeck.weatherstep;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tonyluebeck.weatherstep;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
@@ -430,11 +525,12 @@
 				DEVELOPMENT_TEAM = FB2KJP8VMS;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.tonyluebeck.WeatherstepTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tonyluebeck.Weatherstep.Tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
@@ -452,17 +548,82 @@
 				DEVELOPMENT_TEAM = FB2KJP8VMS;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.tonyluebeck.WeatherstepTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tonyluebeck.Weatherstep.Tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Weatherstep.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Weatherstep";
 				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		5AB0B6F7302A086F00C5D142 /* Debug configuration for PBXNativeTarget "WeatherstepWidgets" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = FB2KJP8VMS;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = WeatherstepWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Weatherstep;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.6;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tonyluebeck.weatherstep.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		5AB0B6F8302A086F00C5D143 /* Release configuration for PBXNativeTarget "WeatherstepWidgets" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = FB2KJP8VMS;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = WeatherstepWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Weatherstep;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.6;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tonyluebeck.weatherstep.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -490,6 +651,14 @@
 			buildConfigurations = (
 				5A75A3FD30499A3E006CD98B /* Debug configuration for PBXNativeTarget "WeatherstepTests" */,
 				5A75A3FE30499A3E006CD98B /* Release configuration for PBXNativeTarget "WeatherstepTests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		5AB0B6F6302A086F00C5D141 /* Build configuration list for PBXNativeTarget "WeatherstepWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5AB0B6F7302A086F00C5D142 /* Debug configuration for PBXNativeTarget "WeatherstepWidgets" */,
+				5AB0B6F8302A086F00C5D143 /* Release configuration for PBXNativeTarget "WeatherstepWidgets" */,
 			);
 			defaultConfigurationName = Release;
 		};
