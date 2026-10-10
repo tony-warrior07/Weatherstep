@@ -14,20 +14,31 @@ regional privacy laws.
 
 ## 2. What data we collect and why
 
-### a) Step count, distance, and active calories (via Apple HealthKit)
-- **Purpose:** display your daily activity within the app
+### a) Step count and health activity (via Apple HealthKit and Core Motion)
+- **Purpose:** display your daily activity within the app, reconcile live
+  workout steps, and save completed Weatherstep workouts to Apple Health when
+  you grant write access
 - **Legal basis:** Art. 6(1)(b) and Art. 9(2)(a) GDPR (explicit consent via
-  iOS's HealthKit permission prompt)
-- **Storage:** read from and remains in Apple HealthKit on your device.
+  iOS's HealthKit/Core Motion permission prompts)
+- **Storage:** daily and historical steps are read from and remain in Apple
+  HealthKit on your device. During an active session, Core Motion supplies a
+  low-latency step count for the workout screen and Live Activity. At the end
+  of a workout, Weatherstep can save one completed workout record containing
+  its activity type, duration, and GPS distance to Apple Health. Weatherstep
+  does **not** write its session step count back as a separate HealthKit step
+  sample, because Apple Health already receives steps from the iPhone and
+  Apple Watch and an additional overlapping sample could duplicate totals.
   Weatherstep does not transmit this data to us or any third party, and we
   do not operate a server that stores it.
 
 ### b) Location data (via Apple CoreLocation), only during an active workout session
-- **Purpose:** calculate distance traveled during a session, and to
-  request a location-specific weather forecast
+- **Purpose:** calculate distance traveled during a session, including while
+  the screen is locked after the user starts a workout, and to request a
+  location-specific weather forecast
 - **Legal basis:** Art. 6(1)(b) GDPR and your explicit consent via iOS's
   location permission prompt
-- **Storage:** processed on your device. When fetching a weather forecast,
+- **Storage:** processed on your device. Location updates stop when the workout
+  ends. When fetching a weather forecast,
   your approximate location is sent to Apple's WeatherKit service solely
   to generate that forecast. According to Apple's own published
   documentation, location sent for weather forecasts is generally not

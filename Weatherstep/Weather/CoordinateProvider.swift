@@ -58,6 +58,9 @@ final class DeviceCoordinateProvider: NSObject, CoordinateProvider {
 
         return try await withCheckedThrowingContinuation { continuation in
             pending = continuation
+            if manager.authorizationStatus == .notDetermined {
+                manager.requestWhenInUseAuthorization()
+            }
             // requestLocation() triggers the when-in-use prompt when the
             // authorization state is still undetermined.
             manager.requestLocation()

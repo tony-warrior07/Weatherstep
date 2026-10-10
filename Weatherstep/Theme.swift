@@ -47,7 +47,16 @@ enum Theme {
     static let cardCornerRadius: CGFloat = 26
 
     /// Standard inner padding for card content.
-    static let cardPadding: CGFloat = 28
+    static let cardPadding: CGFloat = 22
+
+    /// Which fill a `themedCard` uses.
+    enum CardSurfaceKind {
+        /// The regular card surface (weather header, map).
+        case standard
+        /// A variant of the page background, for data surfaces like the
+        /// calories chart that should stay distinct from the page.
+        case chart
+    }
 
     /// Hero metrics (step count, timer) use this SF Rounded style.
     static func hero(_ size: CGFloat, weight: Font.Weight = .bold) -> Font {
@@ -205,7 +214,14 @@ extension View {
     /// Wraps content in a themed card: continuous-corner rounded rectangle on
     /// the shared card background color for the current weather palette.
     func themedCard(padding: CGFloat = Theme.cardPadding) -> some View {
-        modifier(ThemedCardModifier(padding: padding))
+        modifier(ThemedCardModifier(padding: padding, kind: .standard))
+    }
+
+    /// Wraps content in a card filled with a variant of the current page
+    /// background, so a data surface stays distinguishable from the page it sits
+    /// on instead of reading as a foreign white block.
+    func themedChartCard(padding: CGFloat = Theme.cardPadding) -> some View {
+        modifier(ThemedCardModifier(padding: padding, kind: .chart))
     }
 
     /// Solid card corner in any color context (e.g. map snapshots).
@@ -224,21 +240,57 @@ private struct AppBackgroundModifier: ViewModifier {
                 startPoint: .top,
                 endPoint: .bottom
             )
-            // A static gradient, not an animated one — the animated version is
-            // the explicitly-parked v2 item.
+            // Smooth color transitions when weather changes — this is what makes
+            // the dynamic background feel alive rather than a hard cut between
+            // palettes. The gradient itself stays static (no animation loop) so
+            // the colors settle naturally with the rest of the UI.
+            .animation(.easeInOut(duration: 1.5), value: palette)
             .ignoresSafeArea()
         )
+    }
+}
+
+/// The background-tinted card fill: the page background lifted toward the card
+/// surface.
+///
+/// Composed as a layered fill rather than as new hand-tuned colors, so it stays
+/// a *derivation* of the active palette: every weather condition and both
+/// appearances stay consistent with no extra color literals to keep in sync
+/// with `palette(for:isDaylight:)`. The lift direction is what makes this work
+/// in both modes — the card surface is lighter than the background in light and
+/// dark alike.
+private struct TintedCardSurface: View {
+    @Environment(\.weatherPalette) private var palette
+
+    /// How far the surface is lifted from the page background toward the card
+    /// surface. Low enough to keep reading as "a variation of the background",
+    /// high enough that the card edge stays visible.
+    private let lift: Double = 0.6
+
+    var body: some View {
+        palette.backgroundBottom
+            .overlay(palette.cardBackground.opacity(lift))
     }
 }
 
 private struct ThemedCardModifier: ViewModifier {
     @Environment(\.weatherPalette) private var palette
     var padding: CGFloat
+    var kind: Theme.CardSurfaceKind
 
     func body(content: Content) -> some View {
         content
             .padding(padding)
-            .background(palette.cardBackground)
+            .background(surface)
             .clipShape(RoundedRectangle(cornerRadius: Theme.cardCornerRadius, style: .continuous))
+    }
+
+    /// Only the chart card is tinted; every other card keeps the regular card
+    /// surface, so the app still reads as one visual family.
+    @ViewBuilder private var surface: some View {
+        switch kind {
+        case .chart: TintedCardSurface()
+        case .standard: palette.cardBackground
+        }
     }
 }

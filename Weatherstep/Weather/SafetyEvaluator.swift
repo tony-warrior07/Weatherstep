@@ -29,10 +29,6 @@ struct SafetyEvaluator {
     static let warningHeatC: Double = 30
     /// Cold-stress / hypothermia risk for a sweaty, exposed athlete.
     static let severeColdC: Double = -10
-    /// Precipitation probability at or above this counts toward the flood rule.
-    static let floodProbability: Double = 0.8
-    /// How many consecutive hours must exceed `floodProbability`.
-    static let floodSustainedHours: Int = 2
 
     // MARK: Evaluation
 
@@ -105,14 +101,13 @@ struct SafetyEvaluator {
             ))
         }
 
-        // Standing water and flash-flood risk come from sustained heavy rain,
-        // not from a single wet hour.
-        let longestWetRun = Self.longestRun(in: moments.map { $0.precipitationProbability >= Self.floodProbability })
-        if longestWetRun >= Self.floodSustainedHours || moments.contains(where: { $0.condition == .heavyRain }) {
+        // Probability says nothing about rainfall amount or local flooding.
+        // Only an explicit heavy-rain condition justifies this surface warning.
+        if moments.contains(where: { $0.condition == .heavyRain }) {
             alerts.append(SafetyAlert(
                 id: "flood",
-                title: "Standing water likely",
-                message: "Sustained heavy rain in your window. Expect flooded paths, slick surfaces and poor visibility.",
+                title: "Heavy rain",
+                message: "Heavy rain is forecast. Watch for standing water, slippery paths and poor visibility.",
                 severity: .warning,
                 systemImage: "drop.fill"
             ))
@@ -134,14 +129,4 @@ struct SafetyEvaluator {
         }
     }
 
-    /// Length of the longest consecutive run of `true`.
-    private static func longestRun(in flags: [Bool]) -> Int {
-        var longest = 0
-        var current = 0
-        for flag in flags {
-            current = flag ? current + 1 : 0
-            longest = max(longest, current)
-        }
-        return longest
-    }
 }

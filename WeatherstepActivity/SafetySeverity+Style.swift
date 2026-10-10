@@ -1,5 +1,9 @@
 import SwiftUI
 
+extension SafetyAlert {
+    var tint: Color { isComfort ? .cyan : severity.color }
+}
+
 // Shared between the app target and the WeatherstepWidgets extension so the
 // in-app alert banner and the Dynamic Island banner can never disagree about
 // what "severe" looks like.

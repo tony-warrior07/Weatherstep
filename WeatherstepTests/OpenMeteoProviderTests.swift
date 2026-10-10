@@ -68,8 +68,8 @@ struct OpenMeteoProviderTests {
     }
 
     // `current` carries no precipitation chance, so it must inherit the current
-    // hour's value. If it defaulted to zero instead, the flood rule would never
-    // see rain that is happening right now.
+    // hour's value so comfort forecasting can distinguish existing rain risk
+    // from an upcoming change.
     @Test func currentInheritsPrecipitationChanceFromCurrentHour() throws {
         let now = Date(timeIntervalSince1970: 1_759_755_600)
         let forecast = try OpenMeteoProvider.makeForecast(from: Self.fixture, window: 4 * 3600, now: now)
@@ -81,7 +81,9 @@ struct OpenMeteoProviderTests {
         let now = Date(timeIntervalSince1970: 1_759_755_600)
         let forecast = try OpenMeteoProvider.makeForecast(from: Self.fixture, window: 3600, now: now)
 
-        #expect(forecast.hourly.count == 1)
+        // Include the current hour and the endpoint exactly one hour ahead;
+        // exclude the thunderstorm two hours away.
+        #expect(forecast.hourly.map(\.date) == [now, now.addingTimeInterval(3600)])
     }
 
     // Nulls inside the parallel arrays must drop only the affected hour.

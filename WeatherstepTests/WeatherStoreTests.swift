@@ -139,6 +139,30 @@ struct WeatherStoreTests {
 
     // MARK: - Throttling
 
+    @Test func comfortIsOptInAndSafetyAlwaysWinsActivityPriority() {
+        let defaults = TestDefaults.make()
+        let now = Date(timeIntervalSince1970: 1_759_755_600)
+        let store = WeatherStore(now: { now }, defaults: defaults)
+        let calm = Self.forecast(.mock)
+        let next = HourlyWeather(date: now.addingTimeInterval(3600), condition: .rain,
+            temperatureC: 18, apparentTemperatureC: 18, windSpeedMPS: 3, precipitationProbability: 0.8, isDaylight: true)
+        store.seedForecast(SessionForecast(current: calm.current, hourly: [next], source: .mock))
+        #expect(!store.comfortUpdatesEnabled)
+        #expect(store.activityAlert == nil)
+        #expect(store.comfortAlerts.count == 1)
+        store.comfortUpdatesEnabled = true
+        #expect(store.activityAlert?.isComfort == true)
+        #expect(WeatherStore(defaults: defaults).comfortUpdatesEnabled)
+
+        let fog = Self.forecast(.mock, condition: .fog)
+        store.seedForecast(SessionForecast(current: fog.current, hourly: [next], source: .mock))
+        #expect(store.activityAlert?.id == "fog")
+        #expect(store.sessionAlerts.count == 2)
+        store.comfortUpdatesEnabled = false
+        #expect(store.sessionAlerts.map(\.id) == ["fog"])
+        #expect(store.forecastLoadedAt == now)
+    }
+
     @Test func refreshIsThrottledWithinTheMinimumInterval() async {
         let behavior = Behavior()
         behavior.results[.openMeteo] = .success(Self.forecast(.openMeteo))

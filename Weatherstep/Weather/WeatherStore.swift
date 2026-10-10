@@ -28,6 +28,17 @@ final class WeatherStore: ObservableObject {
     @Published private(set) var forecast: SessionForecast?
     /// Safety alerts for the current window, most urgent first.
     @Published private(set) var alerts: [SafetyAlert] = []
+    @Published private(set) var comfortAlerts: [SafetyAlert] = []
+    @Published private(set) var forecastLoadedAt: Date?
+    @Published var comfortUpdatesEnabled: Bool {
+        didSet { defaults.set(comfortUpdatesEnabled, forKey: "weather.comfortUpdatesEnabled") }
+    }
+
+    var sessionAlerts: [SafetyAlert] {
+        alerts + (comfortUpdatesEnabled ? comfortAlerts : [])
+    }
+
+    var activityAlert: SafetyAlert? { sessionAlerts.first }
     @Published private(set) var status: Status = .idle
     /// The source that actually produced `forecast` — not necessarily the
     /// preferred one, which is how a fallback stays visible to the user.
@@ -101,6 +112,7 @@ final class WeatherStore: ObservableObject {
         self.minimumRefreshInterval = minimumRefreshInterval
         self.now = now
         self.defaults = defaults
+        self.comfortUpdatesEnabled = defaults.bool(forKey: "weather.comfortUpdatesEnabled")
         self.sourcePreference = sourcePreference ?? WeatherSourcePreference.stored(in: defaults)
     }
 
@@ -130,8 +142,10 @@ final class WeatherStore: ObservableObject {
             let (forecast, source) = try await loadForecast(coordinate: coordinate, duration: duration)
             self.forecast = forecast
             self.alerts = evaluator.alerts(for: forecast)
+            self.comfortAlerts = ComfortEvaluator().alerts(for: forecast, now: now())
             self.activeSource = source
             self.lastSuccessfulLoad = now()
+            self.forecastLoadedAt = now()
             self.status = .loaded
         } catch {
             // Keep the last good forecast and its alerts on screen: stale weather
@@ -150,8 +164,10 @@ final class WeatherStore: ObservableObject {
     func seedForecast(_ forecast: SessionForecast) {
         self.forecast = forecast
         self.alerts = evaluator.alerts(for: forecast)
+        self.comfortAlerts = ComfortEvaluator().alerts(for: forecast, now: now())
         self.activeSource = forecast.source
         self.lastSuccessfulLoad = now()
+        self.forecastLoadedAt = now()
         self.status = .loaded
     }
 

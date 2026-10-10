@@ -2,6 +2,11 @@
 
 Granular checklist. Check off as you go; keep in sync with DECISIONS.md.
 
+2026-10-10 Mac continuation: app/widget builds, test build, static analysis,
+and 103 unit tests pass. Unit tests used the direct simulator runner because
+Xcode's app-host test-service connection remains blocked (see IMPLEMENTATION_HANDOFF.md).
+Implementation checkmarks below do not imply physical-device verification.
+
 ## Phase 0 — Setup
 - [x] Xcode installed, empty SwiftUI project builds and runs on simulator
 - [x] Git repo initialized, first commit
@@ -14,6 +19,11 @@ Granular checklist. Check off as you go; keep in sync with DECISIONS.md.
 - [x] Basic Dashboard: step counter and calories-by-hour chart
 - [x] GPS session tracking (Open Workout mode only) — WorkoutSessionManager
       + WorkoutSessionView
+- [x] Hybrid session steps: live CMPedometer updates with HealthKit
+      reconciliation/fallback; do not write duplicate step samples to HealthKit
+- [x] Export each completed workout to Apple Health as an `HKWorkout` record
+- [x] Locked-screen workout tracking configuration: location background mode,
+      motion/HealthKit permission descriptions, and date-based Live Activity timer
 - [x] Tab navigation between dashboard/workout (confirm this was an
       intentional follow-up request vs. agent scope creep — see
       DECISIONS.md 2026-09-07 entry)
@@ -28,13 +38,19 @@ Granular checklist. Check off as you go; keep in sync with DECISIONS.md.
 ## Phase 3 — Weather engine (after Phase 2)
 - [ ] Design safety-vs-comfort weather split in detail (what counts as a
       "safety" condition vs. "comfort")
-- [ ] Build `WeatherProvider` protocol/interface (one function, e.g.
+- [x] Build `WeatherProvider` protocol/interface (one function, e.g.
       `fetchForecast(for:duration:)`) before touching WeatherKit directly
-- [ ] Implement a WeatherKit-backed conformance to `WeatherProvider`
-- [ ] Wire up safety alerts (always-on) using the provider
+- [x] Implement a WeatherKit-backed conformance to `WeatherProvider`
+      (compiles; runtime access still needs paid membership/capability)
+- [x] Wire up safety alerts (always-on) using the provider
+- [x] Opt-in next-hour comfort advisories and passive notifications, suppressed
+      by safety alerts
 - [ ] Wire up comfort forecasting timeline (opt-in toggle in settings)
-- [ ] Add next-1-hour forecast for Open Workout sessions
-- [ ] Live Activity / Dynamic Island safety alert UI
+- [x] Add next-1-hour forecast for Open Workout sessions
+- [x] Live Activity / Dynamic Island safety alert UI with duration, distance,
+      session steps, weather, and completed-session timer freeze
+- [x] Local safety notifications with per-session alert deduplication
+- [x] Reusable Live Activity presentation template for additional activity types
 - [ ] Dashboard polish: weather header, plain-conditions outfit advice (no
       per-garment personalization — rejected, see ROADMAP.md Section 4)
 
@@ -55,6 +71,14 @@ Granular checklist. Check off as you go; keep in sync with DECISIONS.md.
       Privacy Policy, Impressum, and any future ToS reviewed by a lawyer
 
 ## Phase 5 — Testing & Launch
+- [x] Repair Apple SDK/test API mismatches and add safety/comfort, step/route,
+      export-retry, and Live Activity policy regression coverage
+- [x] Build app and widget targets, build test bundle, and run static analysis
+- [x] Run 103 unit tests in the simulator (direct `xctest` runner)
+- [ ] Restore normal Xcode app-host test execution after local DTServiceHub failure
+- [ ] Visually review Lock Screen and all Dynamic Island preview variants
+- [ ] Verify motion/GPS while locked, HealthKit workout/route writes and route
+      retry, OS notifications, and immediate stop/start isolation on an iPhone
 - [ ] TestFlight to 5–10 real runners/hikers
 - [ ] Fix issues found in testing
 - [ ] Submit to App Store

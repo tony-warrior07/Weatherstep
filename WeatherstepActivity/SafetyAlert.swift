@@ -1,5 +1,9 @@
 import Foundation
 
+nonisolated enum WeatherAlertCategory: String, Codable, Sendable {
+    case safety, comfort
+}
+
 // This file lives in WeatherstepActivity/, which is compiled into BOTH the app
 // target and the WeatherstepWidgets extension target. That is deliberate: a
 // Live Activity's content state is decoded by the widget process, so the alert
@@ -71,12 +75,26 @@ nonisolated struct SafetyAlert: Identifiable, Codable, Hashable, Sendable {
     let severity: SafetySeverity
     /// SF Symbol name for the banner.
     let systemImage: String
+    /// Optional for decoding activities created by an older app version.
+    let category: WeatherAlertCategory?
+    let effectiveAt: Date?
 
-    init(id: String, title: String, message: String, severity: SafetySeverity, systemImage: String) {
+    var isComfort: Bool { category == .comfort }
+    var categoryLabel: String { isComfort ? "Comfort" : severity.label }
+
+    /// Changed guidance, severity, or forecast occurrence is a new event.
+    var notificationVersion: String {
+        "\(category?.rawValue ?? "safety").\(id).\(severity.rawValue).\(title).\(message).\(effectiveAt?.timeIntervalSince1970 ?? 0)"
+    }
+
+    init(id: String, title: String, message: String, severity: SafetySeverity, systemImage: String,
+         category: WeatherAlertCategory = .safety, effectiveAt: Date? = nil) {
         self.id = id
         self.title = title
         self.message = message
         self.severity = severity
         self.systemImage = systemImage
+        self.category = category
+        self.effectiveAt = effectiveAt
     }
 }

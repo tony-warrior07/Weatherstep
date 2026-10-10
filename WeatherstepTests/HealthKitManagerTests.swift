@@ -73,6 +73,29 @@ struct HealthKitManagerTests {
         #expect(store.authorizationRequestCount == 0)
         #expect(store.fetchRequests.isEmpty)
     }
+
+    @Test func fetchSessionStepsUsesTheRequestedWorkoutWindow() async {
+        let start = Date(timeIntervalSince1970: 1_759_755_600)
+        let end = start.addingTimeInterval(420)
+        let store = MockHealthStepStore(stepCount: 1234.8)
+        let manager = HealthKitManager(stepStore: store)
+
+        let steps = await manager.fetchSessionSteps(from: start, to: end)
+
+        #expect(steps == 1234)
+        #expect(store.fetchRequests == [StepFetchRequest(startDate: start, endDate: end)])
+    }
+
+    @Test(arguments: [Double?.none, .some(-1), .some(.infinity), .some(.nan), .some(Double(Int.max))])
+    func failedOrInvalidSessionQueriesRemainUnavailable(value: Double?) async {
+        let manager = HealthKitManager(stepStore: MockHealthStepStore(stepCount: value))
+        #expect(await manager.fetchSessionSteps(from: Date().addingTimeInterval(-60), to: Date()) == nil)
+    }
+
+    @Test func aRealZeroIsNotAQueryFailure() async {
+        let manager = HealthKitManager(stepStore: MockHealthStepStore(stepCount: 0))
+        #expect(await manager.fetchSessionSteps(from: Date().addingTimeInterval(-60), to: Date()) == 0)
+    }
 }
 
 // Captures the step-query date range so tests can verify the manager asks only for today's samples.
@@ -87,12 +110,12 @@ private final class MockHealthStepStore: HealthStepStore {
     var authorizationRequestCount = 0
     var fetchRequests: [StepFetchRequest] = []
     private let authorizationSucceeds: Bool
-    private let stepCount: Double
+    private let stepCount: Double?
 
     init(
         isHealthDataAvailable: Bool = true,
         authorizationSucceeds: Bool = true,
-        stepCount: Double = 0
+        stepCount: Double? = 0
     ) {
         self.isHealthDataAvailable = isHealthDataAvailable
         self.authorizationSucceeds = authorizationSucceeds
@@ -104,7 +127,7 @@ private final class MockHealthStepStore: HealthStepStore {
         completion(authorizationSucceeds, nil)
     }
 
-    func fetchStepCount(from startDate: Date, to endDate: Date, completion: @escaping (Double) -> Void) {
+    func fetchStepCount(from startDate: Date, to endDate: Date, completion: @escaping (Double?) -> Void) {
         fetchRequests.append(StepFetchRequest(startDate: startDate, endDate: endDate))
         completion(stepCount)
     }

@@ -16,7 +16,7 @@ struct SafetyAlertBanner: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: alert.systemImage)
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(alert.severity.color)
+                .foregroundStyle(alert.tint)
                 .frame(width: 24)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -34,14 +34,14 @@ struct SafetyAlertBanner: View {
             Spacer(minLength: 0)
         }
         .padding(14)
-        .background(alert.severity.color.opacity(0.12))
+        .background(alert.tint.opacity(0.12))
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(alert.severity.color.opacity(0.25), lineWidth: 1)
+                .strokeBorder(alert.tint.opacity(0.25), lineWidth: 1)
         )
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(alert.severity.label): \(alert.title). \(alert.message)")
+        .accessibilityLabel("\(alert.categoryLabel): \(alert.title). \(alert.message)")
     }
 }
 

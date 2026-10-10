@@ -17,7 +17,7 @@ struct ActivityCaloriesChartView: View {
     @State private var mockData: [HourlyCalorieBucket] = []
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 12) {
             // Header: bold title and muted active-period subtitle.
             VStack(alignment: .leading, spacing: 4) {
                 Text("Activity calories")
@@ -75,10 +75,11 @@ struct ActivityCaloriesChartView: View {
             .chartXScale(domain: 0...24)
             // Add vertical headroom for the bars.
             .chartYScale(domain: 0...yAxisLimit)
-            .frame(height: 120)
+            .frame(height: 104)
         }
-        .themedCard()
-        .frame(maxWidth: 360)
+        // Chart card: filled with a variant of the current page background so it
+        // stays distinguishable from the background it sits on.
+        .themedChartCard()
         .onAppear {
             if mockData.isEmpty {
                 mockData = generateMockCalorieData()

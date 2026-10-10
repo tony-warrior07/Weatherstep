@@ -19,6 +19,7 @@ import ActivityKit
 nonisolated struct WorkoutActivityAttributes: ActivityAttributes {
     /// Static data for one workout session.
     let sessionKindLabel: String
+    var sessionIdentifier: UUID? = nil
 
     /// Everything that changes while the session runs.
     nonisolated struct ContentState: Codable, Hashable {
@@ -28,8 +29,16 @@ nonisolated struct WorkoutActivityAttributes: ActivityAttributes {
         /// than a pushed per-second value, so the clock keeps ticking even if
         /// the app is suspended and we never spend update budget on time.
         let sessionStart: Date
+        /// Session end, present only after the workout has stopped. Keeping the
+        /// end date in the state lets the widget freeze the final duration while
+        /// it remains visible on the Lock Screen.
+        let sessionEnd: Date?
         /// Distance in meters, matching `WorkoutSessionManager.totalDistance`.
         let distanceMeters: Double
+        /// Steps taken during this session. This is normally supplied by
+        /// CMPedometer while the session is live, with HealthKit used as the
+        /// reconciliation/fallback source in the app target.
+        let steps: Int?
         /// SF Symbol for the current weather condition, if weather is known.
         let conditionSymbol: String?
         /// Current temperature in Celsius, if weather is known.
@@ -39,6 +48,36 @@ nonisolated struct WorkoutActivityAttributes: ActivityAttributes {
         let alert: SafetyAlert?
         /// When this state was produced, for the widget's `staleDate`.
         let updatedAt: Date
+        var weatherUpdatedAt: Date? = nil
+
+        func weatherIsStale(at now: Date) -> Bool {
+            weatherUpdatedAt.map { now.timeIntervalSince($0) >= 15 * 60 } ?? true
+        }
+
+        /// Sensor heartbeats must not extend the life of an older forecast.
+        var staleDate: Date {
+            let metricsExpiry = updatedAt.addingTimeInterval(15 * 60)
+            guard let weatherUpdatedAt else { return metricsExpiry }
+            return min(metricsExpiry, weatherUpdatedAt.addingTimeInterval(15 * 60))
+        }
+    }
+}
+
+/// Pure update policy shared with tests. A heartbeat keeps unchanged metrics
+/// from becoming stale; alerts bypass the ordinary sensor-update throttle.
+nonisolated enum WorkoutActivityUpdatePolicy {
+    static func shouldPush(_ next: WorkoutActivityAttributes.ContentState,
+                           after previous: WorkoutActivityAttributes.ContentState?) -> Bool {
+        guard let previous else { return true }
+        if next.alert != previous.alert || next.sessionEnd != previous.sessionEnd { return true }
+        let age = next.updatedAt.timeIntervalSince(previous.updatedAt)
+        if age >= 60 { return true }
+        guard age >= 15 else { return false }
+        return next.conditionSymbol != previous.conditionSymbol
+            || next.temperatureC != previous.temperatureC
+            || next.weatherUpdatedAt != previous.weatherUpdatedAt
+            || next.steps != previous.steps
+            || abs(next.distanceMeters - previous.distanceMeters) >= 10
     }
 }
 

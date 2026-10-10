@@ -56,12 +56,11 @@ struct SafetyEvaluatorTests {
         #expect(alerts.first { $0.id == "cold" }?.severity == .severe)
     }
 
-    // The flood rule is about duration, not a single wet hour: that distinction
-    // is the entire reason the app looks at a window instead of a moment.
-    @Test func sustainedRainProducesStandingWaterAlert() {
+    // Probability is not rainfall amount or evidence of flooding.
+    @Test func sustainedHighRainProbabilityDoesNotProduceASafetyAlert() {
         let alerts = evaluator.alerts(for: Self.forecast(precipitation: [0.9, 0.95]))
 
-        #expect(alerts.first { $0.id == "flood" }?.severity == .warning)
+        #expect(alerts.isEmpty)
     }
 
     @Test func aSingleWetHourDoesNotTripTheFloodRule() {
@@ -99,7 +98,7 @@ struct SafetyEvaluatorTests {
     // "most urgent first" has to be guaranteed, not incidental.
     @Test func alertsAreSortedMostUrgentFirst() {
         let alerts = evaluator.alerts(for: Self.forecast(
-            conditions: [.fog, .thunderstorm],
+            conditions: [.fog, .thunderstorm, .heavyRain],
             windMPS: [1, 1],
             precipitation: [0.9, 0.9]
         ))

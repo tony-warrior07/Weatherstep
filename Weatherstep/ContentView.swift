@@ -4,7 +4,9 @@ import SwiftUI
 // calorie chart. Apple design philosophy — clarity (one hero number), deference
 // (content over chrome, semantic styles), depth (single accent, continuous-corner cards).
 struct ContentView: View {
-    @StateObject private var healthKitManager = HealthKitManager()
+    // RootView owns the shared HealthKit manager so the workout coordinator can
+    // reconcile live CMPedometer steps against the same HealthKit store.
+    @ObservedObject var healthKitManager: HealthKitManager
     // @ObservedObject (not a plain let) so the dashboard re-renders on every
     // published elapsedTime/totalDistance update and the live time actually
     // ticks while a workout runs on the Workout tab. Non-optional: RootView
@@ -20,9 +22,10 @@ struct ContentView: View {
     @State private var debugStepOverride = 0.0
     // Presents the debug step override sheet from the hamburger menu.
     @State private var showsDebugStepSheet = false
-    // Debug overrides for the workout session's elapsed time and distance.
+    // Debug overrides for the workout session's elapsed time, distance, and steps.
     @State private var debugElapsedTime = 0.0
     @State private var debugDistance = 0.0
+    @State private var debugSessionSteps = 0.0
     // Presents the debug workout override sheet from the hamburger menu.
     @State private var showsDebugWorkoutSheet = false
     // Which condition the "Sample data" weather source should simulate.
@@ -31,18 +34,32 @@ struct ContentView: View {
 
     var body: some View {
         NavigationStack {
+            // The ScrollView is load-bearing: a bare stack taller than the screen
+            // has no scrolling, clips its last section, and overflows its bounds
+            // so the first card slides up under the navigation bar and its
+            // hamburger menu.
             ScrollView {
-                VStack(spacing: 20) {
+                LazyVStack(spacing: 14) {
                     WeatherHeaderCard(store: weatherStore)
                     heroStepCount
                     sessionMetricsRow
                     MapSnapshotCard(coordinate: workoutManager.lastLocation?.coordinate)
-                        .frame(height: 240)
+                        .frame(height: 180)
                         .themedCard(padding: 0)
                     ActivityCaloriesChartView()
                 }
                 .padding(.horizontal)
+                // Breathing room under the navigation bar, whose inline title and
+                // floating hamburger sit above the scroll content.
+                .padding(.top, 8)
+                // Keeps the last card clear of the tab bar's own inset.
+                .padding(.bottom, 12)
             }
+            // Applied *inside* the stack: a background on the NavigationStack
+            // itself is painted behind the navigation container, which hid it
+            // (the workout tab attaches the same modifier to plain content,
+            // which is why the theme showed up there and not here).
+            .appBackground()
             .navigationTitle("Dashboard")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -53,8 +70,7 @@ struct ContentView: View {
                 #endif
             }
         }
-        .appBackground() // background bleeds under tab bar; content stays above it
-        .onAppear {
+        .task {
             healthKitManager.requestAuthorization()
         }
     }
@@ -66,7 +82,7 @@ struct ContentView: View {
     private var heroStepCount: some View {
         VStack(spacing: 4) {
             Text("\(Int(healthKitManager.todaySteps))")
-                .font(Theme.hero(64))
+                .font(Theme.hero(56))
                 .contentTransition(.numericText())
                 .foregroundStyle(.primary)
             Text("steps today")
@@ -74,7 +90,7 @@ struct ContentView: View {
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 8)
+        .padding(.top, 4)
     }
 
     // Live distance and elapsed time from the shared workout manager, styled as
@@ -85,6 +101,8 @@ struct ContentView: View {
                    label: "Distance")
             metric(value: formatElapsed(workoutManager.elapsedTime),
                    label: "Time")
+            metric(value: workoutManager.displayedSessionSteps.map { String($0) } ?? "—",
+                   label: "Session steps")
         }
         .frame(maxWidth: .infinity)
     }
@@ -222,7 +240,7 @@ extension ContentView {
         VStack(spacing: 16) {
             Text("Debug workout override")
                 .font(.headline)
-            Text("Manually set the live session's elapsed time and distance.")
+            Text("Manually set the live session's elapsed time, distance, and steps.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             HStack(alignment: .top, spacing: 16) {
@@ -242,9 +260,18 @@ extension ContentView {
                         .textFieldStyle(.roundedBorder)
                         .keyboardType(.numberPad)
                 }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Steps")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    TextField("Steps", value: $debugSessionSteps, format: .number)
+                        .textFieldStyle(.roundedBorder)
+                        .keyboardType(.numberPad)
+                }
             }
             Button("Apply debug workout") {
                 workoutManager.overrideWorkoutDataForDebug(elapsedTime: debugElapsedTime, totalDistance: debugDistance)
+                workoutManager.overrideSessionStepsForDebug(Int(debugSessionSteps.rounded()))
                 showsDebugWorkoutSheet = false
             }
             .buttonStyle(.borderedProminent)

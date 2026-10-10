@@ -437,7 +437,9 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Weatherstep;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "We use your step data to track your daily activity.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Used to track your distance and pace while you are running or walking with the screen open.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Weatherstep saves completed workouts to Apple Health.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Used for local weather and to track GPS distance during your workout, including while the screen is locked.";
+				INFOPLIST_KEY_NSMotionUsageDescription = "Used to count steps during an active Weatherstep workout.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -484,7 +486,9 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Weatherstep;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "We use your step data to track your daily activity.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Used to track your distance and pace while you are running or walking with the screen open.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Weatherstep saves completed workouts to Apple Health.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Used for local weather and to track GPS distance during your workout, including while the screen is locked.";
+				INFOPLIST_KEY_NSMotionUsageDescription = "Used to count steps during an active Weatherstep workout.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;

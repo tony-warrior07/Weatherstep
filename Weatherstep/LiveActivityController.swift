@@ -1,126 +1,102 @@
 import Foundation
 import ActivityKit
+import Combine
 
-/// Owns the Open Workout Live Activity lifecycle: request, update, end.
-///
-/// Lives in the app target because only the app can request and update an
-/// activity; the widget extension renders it. Kept as a plain class (not a
-/// view-facing store) since nothing in the UI renders from it — SwiftUI holds it
-/// in `@State` purely for the reference's lifetime.
-///
-/// Every failure path is swallowed on purpose: a Live Activity is a glanceable
-/// extra, and it must never be able to break or interrupt an actual workout.
-final class LiveActivityController {
+@MainActor
+final class LiveActivityController: ObservableObject {
+    @Published private(set) var statusMessage: String?
     private var activity: Activity<WorkoutActivityAttributes>?
     private var sessionStart: Date?
-    /// Last state actually pushed, so updates can be skipped when nothing the
-    /// widget renders has changed.
+    private var sessionID: UUID?
     private var lastPushed: WorkoutActivityAttributes.ContentState?
+    private var updateTask: Task<Void, Never>?
+    // Capture once, BEFORE any new session starts. Cleanup can never end a new activity.
+    private let orphaned = Activity<WorkoutActivityAttributes>.activities
+    private var reconciled = false
 
-    /// Distance deltas smaller than this are not worth an update: the widget
-    /// shows one decimal place of a kilometre.
-    private static let distancePushThresholdMeters: Double = 10
-    /// How long a state stays trusted before the system may mark it stale.
-    private static let staleness: TimeInterval = 15 * 60
-
-    var isActive: Bool { activity != nil }
-
-    // MARK: - Lifecycle
-
-    /// Ends activities left over from a previous launch (a crash or force-quit
-    /// leaves them orphaned on the Lock Screen forever otherwise).
     func reconcileOnLaunch() async {
-        for existing in Activity<WorkoutActivityAttributes>.activities {
+        guard !reconciled else { return }
+        reconciled = true
+        for existing in orphaned where existing.activityState == .active || existing.activityState == .stale {
             await existing.end(nil, dismissalPolicy: .immediate)
         }
     }
 
-    /// Starts the activity for a new session. No-op if one is already running.
-    func start(
-        sessionStart: Date,
-        distanceMeters: Double,
-        forecast: SessionForecast?,
-        alert: SafetyAlert?
-    ) {
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+    func start(sessionIdentifier: UUID, sessionStart: Date, distanceMeters: Double,
+               steps: Int?, forecast: SessionForecast?, alert: SafetyAlert?, weatherUpdatedAt: Date?) {
         guard activity == nil else { return }
-
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+            statusMessage = "Live Activities are disabled. You can enable them in Settings."
+            return
+        }
         self.sessionStart = sessionStart
-        let state = makeState(sessionStart: sessionStart, distanceMeters: distanceMeters, forecast: forecast, alert: alert)
-
+        self.sessionID = sessionIdentifier
+        let state = makeState(distanceMeters: distanceMeters, steps: steps, forecast: forecast,
+                              alert: alert, weatherUpdatedAt: weatherUpdatedAt)
         do {
             activity = try Activity.request(
-                attributes: .openWorkout,
-                content: ActivityContent(state: state, staleDate: Date().addingTimeInterval(Self.staleness)),
-                pushType: nil
-            )
+                attributes: WorkoutActivityAttributes(sessionKindLabel: "Open Workout", sessionIdentifier: sessionIdentifier),
+                content: content(state), pushType: nil)
             lastPushed = state
+            statusMessage = nil
         } catch {
-            // Live Activities can be refused (settings, unsupported device,
-            // budget). Nothing to recover — the session continues without one.
-            activity = nil
+            statusMessage = "Live Activity unavailable: \(error.localizedDescription)"
+            self.sessionID = nil
+            self.sessionStart = nil
         }
     }
 
-    /// Pushes new state, if the activity exists and anything visible changed.
-    func update(distanceMeters: Double, forecast: SessionForecast?, alert: SafetyAlert?) async {
-        guard let activity, let sessionStart else { return }
-
-        let state = makeState(
-            sessionStart: sessionStart,
-            distanceMeters: distanceMeters,
-            forecast: forecast,
-            alert: alert
-        )
-        guard shouldPush(state) else { return }
-
+    func update(sessionIdentifier: UUID, distanceMeters: Double, steps: Int?,
+                forecast: SessionForecast?, alert: SafetyAlert?, weatherUpdatedAt: Date?) {
+        guard let activity, sessionID == sessionIdentifier else { return }
+        guard activity.activityState == .active || activity.activityState == .stale else {
+            self.activity = nil
+            statusMessage = "The Live Activity was dismissed. Workout tracking continues."
+            return
+        }
+        let state = makeState(distanceMeters: distanceMeters, steps: steps, forecast: forecast,
+                              alert: alert, weatherUpdatedAt: weatherUpdatedAt)
+        guard WorkoutActivityUpdatePolicy.shouldPush(state, after: lastPushed) else { return }
         lastPushed = state
-        await activity.update(ActivityContent(state: state, staleDate: Date().addingTimeInterval(Self.staleness)))
+        let previous = updateTask
+        let content = content(state)
+        updateTask = Task {
+            await previous?.value
+            await activity.update(content)
+        }
     }
 
-    /// Ends the activity, leaving the final state visible so the completed
-    /// session isn't yanked off the Lock Screen the instant it stops.
-    func end() async {
-        guard let activity else { return }
-        let final = lastPushed
+    /// Detaches synchronously, so a new workout can start while ActivityKit ends
+    /// the old one. Serialized behind updates so no late update revives its timer.
+    func end(sessionIdentifier: UUID, distanceMeters: Double, steps: Int?, endedAt: Date) {
+        guard let activity, sessionID == sessionIdentifier else { return }
+        let final = makeState(distanceMeters: distanceMeters, steps: steps, forecast: nil,
+                              alert: nil, weatherUpdatedAt: nil, endedAt: endedAt)
+        let previous = updateTask
         self.activity = nil
+        sessionID = nil
         sessionStart = nil
         lastPushed = nil
-        await activity.end(final.map { ActivityContent(state: $0, staleDate: nil) }, dismissalPolicy: .default)
+        updateTask = nil
+        Task {
+            await previous?.value
+            await activity.end(ActivityContent(state: final, staleDate: nil),
+                               dismissalPolicy: .after(endedAt.addingTimeInterval(15 * 60)))
+        }
     }
 
-    // MARK: - Change detection
+    private func content(_ state: WorkoutActivityAttributes.ContentState) -> ActivityContent<WorkoutActivityAttributes.ContentState> {
+        ActivityContent(state: state, staleDate: state.staleDate,
+                        relevanceScore: state.alert?.isComfort == false ? 100 : 0)
+    }
 
-    private func makeState(
-        sessionStart: Date,
-        distanceMeters: Double,
-        forecast: SessionForecast?,
-        alert: SafetyAlert?
-    ) -> WorkoutActivityAttributes.ContentState {
+    private func makeState(distanceMeters: Double, steps: Int?, forecast: SessionForecast?,
+                           alert: SafetyAlert?, weatherUpdatedAt: Date?, endedAt: Date? = nil) -> WorkoutActivityAttributes.ContentState {
         WorkoutActivityAttributes.ContentState(
-            sessionStart: sessionStart,
-            distanceMeters: distanceMeters,
-            conditionSymbol: forecast.map {
-                $0.current.condition.symbolName(isDaylight: $0.current.isDaylight)
-            },
-            temperatureC: forecast?.current.temperatureC,
-            alert: alert,
-            updatedAt: Date()
-        )
-    }
-
-    /// Compares only the fields the widget renders.
-    ///
-    /// `updatedAt` is deliberately excluded — it changes on every call, and
-    /// treating that as a difference would defeat the whole throttle.
-    private func shouldPush(_ candidate: WorkoutActivityAttributes.ContentState) -> Bool {
-        guard let lastPushed else { return true }
-
-        if lastPushed.alert != candidate.alert { return true }
-        if lastPushed.conditionSymbol != candidate.conditionSymbol { return true }
-        if lastPushed.temperatureC != candidate.temperatureC { return true }
-
-        let delta = abs(candidate.distanceMeters - lastPushed.distanceMeters)
-        return delta >= Self.distancePushThresholdMeters
+            sessionStart: sessionStart ?? Date(), sessionEnd: endedAt,
+            distanceMeters: distanceMeters, steps: steps,
+            conditionSymbol: forecast.map { $0.current.condition.symbolName(isDaylight: $0.current.isDaylight) },
+            temperatureC: forecast?.current.temperatureC, alert: alert, updatedAt: Date(),
+            weatherUpdatedAt: weatherUpdatedAt)
     }
 }

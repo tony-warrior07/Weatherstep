@@ -15,11 +15,12 @@ struct WorkoutSessionView: View {
     @Environment(\.weatherPalette) private var palette
 
     var body: some View {
+        ScrollView {
         VStack(spacing: 20) {
             VStack(spacing: 12) {
                 if manager.isTracking {
                     liveSessionUI
-                } else if manager.totalDistance > 0 {
+                } else if manager.totalDistance > 0 || manager.elapsedTime > 0 || manager.displayedSessionSteps != nil {
                     sessionSummaryUI
                 } else {
                     emptyStateUI
@@ -35,7 +36,23 @@ struct WorkoutSessionView: View {
                 SafetyAlertBanner(alert: alert)
             }
 
+            if let trackingMessage = manager.trackingMessage {
+                Label(trackingMessage, systemImage: "location.slash")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
             nextHourForecast
+            Toggle("Comfort forecasts & notifications", isOn: $weatherStore.comfortUpdatesEnabled)
+                .font(.footnote)
+            if weatherStore.comfortUpdatesEnabled, weatherStore.mostUrgentAlert == nil {
+                ForEach(weatherStore.comfortAlerts) { SafetyAlertBanner(alert: $0) }
+            }
+            if !manager.isTracking {
+                Toggle("Attach GPS route to Apple Health workout", isOn: $manager.includesRouteInExport)
+                    .font(.footnote)
+            }
 
             // Route map — mirrors the dashboard card so both screens read as one app.
             MapSnapshotCard(coordinate: manager.lastLocation?.coordinate)
@@ -50,6 +67,7 @@ struct WorkoutSessionView: View {
         }
         .padding(.horizontal)
         .padding(.bottom, 8)
+        }
         .appBackground() // background bleeds under the tab bar; content stays above it
     }
 
@@ -64,10 +82,20 @@ struct WorkoutSessionView: View {
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .foregroundStyle(.primary)
-            Text(String(format: "%.1f", manager.totalDistance / 1000) + " km")
-                .font(.title3.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
+            HStack(spacing: 24) {
+                sessionMetric(
+                    value: String(format: "%.1f", manager.totalDistance / 1000) + " km",
+                    label: "Distance"
+                )
+                sessionMetric(
+                    value: manager.displayedSessionSteps.map { String($0) } ?? "—",
+                    label: "Steps"
+                )
+            }
+            if let healthSteps = manager.healthKitSessionSteps {
+                Text("Apple Health comparison: \(healthSteps) steps")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -81,7 +109,24 @@ struct WorkoutSessionView: View {
             HStack(spacing: 32) {
                 summaryMetric(value: formatElapsed(manager.elapsedTime), label: "Time")
                 summaryMetric(value: String(format: "%.1f", manager.totalDistance / 1000) + " km", label: "Distance")
+                summaryMetric(value: manager.displayedSessionSteps.map { String($0) } ?? "—", label: "Steps")
             }
+            if let summary = manager.lastCompletedSession {
+                Text("Motion: \(summary.liveSteps.map(String.init) ?? "—") · Apple Health: \(summary.healthKitSteps.map(String.init) ?? "—") steps")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func sessionMetric(value: String, label: String) -> some View {
+        VStack(spacing: 2) {
+            Text(value)
+                .font(.title3.weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -116,7 +161,7 @@ struct WorkoutSessionView: View {
     /// the parts that would change a decision.
     @ViewBuilder
     private var nextHourForecast: some View {
-        if let hour = upcomingHour {
+        if weatherStore.comfortUpdatesEnabled, let hour = upcomingHour {
             HStack(spacing: 8) {
                 Image(systemName: hour.condition.symbolName(isDaylight: hour.isDaylight))
                     .foregroundStyle(palette.accent)

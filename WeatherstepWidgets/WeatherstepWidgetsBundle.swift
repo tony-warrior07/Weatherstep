@@ -3,13 +3,13 @@ import SwiftUI
 
 // Entry point for the WeatherstepWidgets extension.
 //
-// This target exists solely to host the Open Workout Live Activity: ActivityKit
-// requires the Lock Screen / Dynamic Island presentation to live in a WidgetKit
-// extension, so the app can't render one on its own.
+// This target hosts Weatherstep's ActivityKit presentations: ActivityKit
+// requires the Lock Screen / Dynamic Island UI to live in a WidgetKit extension,
+// so the app can't render one on its own.
 //
-// It deliberately contains no home-screen widgets. Everything it renders comes
-// from WorkoutActivityAttributes, which is compiled into this target from the
-// shared WeatherstepActivity folder.
+// It deliberately contains no home-screen widgets. Add another Live Activity by
+// creating its Widget and registering it beside WorkoutLiveActivity below; both
+// can reuse LiveActivityTemplate.
 @main
 struct WeatherstepWidgetsBundle: WidgetBundle {
     var body: some Widget {

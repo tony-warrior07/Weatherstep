@@ -11,7 +11,9 @@ struct WorkoutActivityAttributesTests {
     @Test func contentStateSurvivesACodableRoundTrip() throws {
         let state = WorkoutActivityAttributes.ContentState(
             sessionStart: Date(timeIntervalSince1970: 1_759_755_600),
+            sessionEnd: nil,
             distanceMeters: 3240.5,
+            steps: 4186,
             conditionSymbol: "cloud.bolt.rain.fill",
             temperatureC: 21.5,
             alert: Self.lightningAlert,
@@ -28,7 +30,9 @@ struct WorkoutActivityAttributesTests {
     @Test func contentStateRoundTripsWithNoWeatherOrAlert() throws {
         let state = WorkoutActivityAttributes.ContentState(
             sessionStart: Date(timeIntervalSince1970: 1_759_755_600),
+            sessionEnd: nil,
             distanceMeters: 0,
+            steps: nil,
             conditionSymbol: nil,
             temperatureC: nil,
             alert: nil,
@@ -53,7 +57,9 @@ struct WorkoutActivityAttributesTests {
     @Test func statesDifferingOnlyInTimestampAreNotEqual() {
         let base = WorkoutActivityAttributes.ContentState(
             sessionStart: Date(timeIntervalSince1970: 1_759_755_600),
+            sessionEnd: nil,
             distanceMeters: 100,
+            steps: 100,
             conditionSymbol: "sun.max.fill",
             temperatureC: 18,
             alert: nil,
@@ -61,7 +67,9 @@ struct WorkoutActivityAttributesTests {
         )
         let later = WorkoutActivityAttributes.ContentState(
             sessionStart: base.sessionStart,
+            sessionEnd: base.sessionEnd,
             distanceMeters: base.distanceMeters,
+            steps: base.steps,
             conditionSymbol: base.conditionSymbol,
             temperatureC: base.temperatureC,
             alert: base.alert,
@@ -74,6 +82,24 @@ struct WorkoutActivityAttributesTests {
         #expect(base.alert == later.alert)
         #expect(base.distanceMeters == later.distanceMeters)
         #expect(base.conditionSymbol == later.conditionSymbol)
+        #expect(base.steps == later.steps)
+    }
+
+    @Test func completedStateCarriesAnEndDateForAStableTimer() throws {
+        let endDate = Date(timeIntervalSince1970: 1_759_756_200)
+        let state = WorkoutActivityAttributes.ContentState(
+            sessionStart: Date(timeIntervalSince1970: 1_759_755_600),
+            sessionEnd: endDate,
+            distanceMeters: 1000,
+            steps: 1400,
+            conditionSymbol: nil,
+            temperatureC: nil,
+            alert: nil,
+            updatedAt: endDate
+        )
+
+        #expect(state.sessionEnd == endDate)
+        #expect(try Self.roundTrip(state) == state)
     }
 
     @Test func severityOrdersFromAdvisoryToSevere() {
@@ -93,6 +119,49 @@ struct WorkoutActivityAttributesTests {
     }
 
     // MARK: - Helpers
+
+    @Test func comfortOccurrenceAndSessionIdentitySurviveEncoding() throws {
+        let alert = SafetyAlert(id: "comfort.rain", title: "Rain ahead", message: "Bring a layer.",
+            severity: .advisory, systemImage: "cloud.rain", category: .comfort, effectiveAt: Date(timeIntervalSince1970: 5000))
+        let state = Self.state(alert: alert)
+        #expect(try Self.roundTrip(state) == state)
+        let attributes = WorkoutActivityAttributes(sessionKindLabel: "Open Workout", sessionIdentifier: UUID())
+        #expect(try Self.roundTrip(attributes).sessionIdentifier == attributes.sessionIdentifier)
+    }
+
+    @Test func updatePolicyThrottlesMetricsButImmediatelyPushesAlertsAndCompletion() {
+        let previous = Self.state()
+        #expect(WorkoutActivityUpdatePolicy.shouldPush(previous, after: nil))
+        #expect(!WorkoutActivityUpdatePolicy.shouldPush(Self.state(age: 14, distance: 100), after: previous))
+        #expect(!WorkoutActivityUpdatePolicy.shouldPush(Self.state(age: 15, distance: 9), after: previous))
+        #expect(WorkoutActivityUpdatePolicy.shouldPush(Self.state(age: 15, distance: 10), after: previous))
+        #expect(WorkoutActivityUpdatePolicy.shouldPush(Self.state(age: 15, steps: 1), after: previous))
+        #expect(WorkoutActivityUpdatePolicy.shouldPush(Self.state(age: 60), after: previous))
+        #expect(WorkoutActivityUpdatePolicy.shouldPush(Self.state(age: 1, alert: Self.lightningAlert), after: previous))
+        #expect(WorkoutActivityUpdatePolicy.shouldPush(Self.state(age: 1, ended: true), after: previous))
+    }
+
+    @Test func weatherExpiresDespiteFreshSensorHeartbeats() {
+        let state = Self.state(age: 800)
+        #expect(!state.weatherIsStale(at: state.sessionStart.addingTimeInterval(899)))
+        #expect(state.weatherIsStale(at: state.sessionStart.addingTimeInterval(900)))
+        #expect(state.staleDate == state.sessionStart.addingTimeInterval(900))
+    }
+
+    @Test func completedTimerDependsOnlyOnTheRecordedEndDate() {
+        let start = Date(timeIntervalSince1970: 1000)
+        #expect(WorkoutElapsedTime.formatted(from: start, to: start.addingTimeInterval(61)) == "1:01")
+        #expect(WorkoutElapsedTime.formatted(from: start, to: start.addingTimeInterval(3661)) == "1:01:01")
+        #expect(WorkoutElapsedTime.formatted(from: start, to: start.addingTimeInterval(-1)) == "0:00")
+    }
+
+    private static func state(age: TimeInterval = 0, distance: Double = 0, steps: Int? = 0,
+                              alert: SafetyAlert? = nil, ended: Bool = false) -> WorkoutActivityAttributes.ContentState {
+        let start = Date(timeIntervalSince1970: 1000)
+        return WorkoutActivityAttributes.ContentState(sessionStart: start, sessionEnd: ended ? start.addingTimeInterval(age) : nil,
+            distanceMeters: distance, steps: steps, conditionSymbol: "sun.max", temperatureC: 18,
+            alert: alert, updatedAt: start.addingTimeInterval(age), weatherUpdatedAt: start)
+    }
 
     private static let lightningAlert = SafetyAlert(
         id: "lightning",

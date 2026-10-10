@@ -1,96 +1,85 @@
 import SwiftUI
+import UIKit
 
-// Bottom tab bar that switches between the dashboard/main screen and the workout/map screen.
-// Each tab hosts its existing screen unchanged so both screens stay easy to review in isolation.
 struct RootView: View {
-    // Shared workout session manager for the Workout tab; owned here so the session survives tab switches.
-    @StateObject private var workoutManager = WorkoutSessionManager()
-
-    // Weather lives at the root because the palette is applied to the whole
-    // TabView: both tabs must re-theme together, and both screens read the same
-    // forecast rather than each fetching their own.
-    @StateObject private var weatherStore = WeatherStore()
-
-    // Holds the Live Activity reference for the app's lifetime. @State (not a
-    // plain let) because a View struct is recreated on every render, which would
-    // discard the activity handle.
-    @State private var liveActivity = LiveActivityController()
+    @StateObject private var coordinator = WorkoutCoordinator()
 
     var body: some View {
-        TabView {
-            // Dashboard/main screen — reuses the existing ContentView, passing the shared workout manager so it can display live distance and time.
-            Tab("Dashboard", systemImage: "gauge.medium") {
-                ContentView(workoutManager: workoutManager, weatherStore: weatherStore)
-            }
+        WeatherstepTabs(coordinator: coordinator, weatherStore: coordinator.weather)
+    }
+}
 
-            // Workout/map screen — reuses the existing WorkoutSessionView unchanged.
-            Tab("Workout", systemImage: "figure.run") {
-                WorkoutSessionView(manager: workoutManager, weatherStore: weatherStore)
+private struct WeatherstepTabs: View {
+    let coordinator: WorkoutCoordinator
+    @ObservedObject var weatherStore: WeatherStore
+    @State private var selectedTab = 0
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        TabView(selection: $selectedTab) {
+            Tab("Dashboard", systemImage: "gauge.medium", value: 0) {
+                ContentView(healthKitManager: coordinator.health, workoutManager: coordinator.workout,
+                            weatherStore: weatherStore)
+            }
+            Tab("Workout", systemImage: "figure.run", value: 1) {
+                WorkoutSessionView(manager: coordinator.workout, weatherStore: weatherStore)
+                    .safeAreaInset(edge: .bottom) {
+                        WorkoutServiceStatus(manager: coordinator.workout, exporter: coordinator.exporter,
+                                             notifications: coordinator.notifications, activity: coordinator.activity)
+                    }
             }
         }
         .environment(\.weatherPalette, Theme.palette(for: weatherStore.forecast))
-        // Refresh on appear (throttled internally, so re-appearing tabs are free).
-        .task {
-            await weatherStore.refresh()
-        }
-        // Switching weather source must take effect immediately, otherwise the
-        // debug menu would appear to do nothing until the throttle expired.
+        .task { await weatherStore.refresh() }
         .onChange(of: weatherStore.sourcePreference) { _, _ in
             Task { await weatherStore.refresh(force: true) }
         }
-        // Clear out any Live Activity left behind by a crash or force-quit.
-        // Skipped while a session is actually running, so it can never race the
-        // session below and end the activity it just started.
-        .task {
-            guard !workoutManager.isTracking else { return }
-            await liveActivity.reconcileOnLaunch()
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { coordinator.foregrounded() }
         }
-        // One session loop drives both the Live Activity and mid-session weather
-        // refreshes. Restarting on `isTracking` means SwiftUI cancels the loop
-        // when the session ends, so there is no manual teardown.
-        .task(id: workoutManager.isTracking) {
-            guard workoutManager.isTracking else { return }
-
-            liveActivity.start(
-                sessionStart: workoutManager.sessionStart ?? Date(),
-                distanceMeters: workoutManager.totalDistance,
-                forecast: weatherStore.forecast,
-                alert: weatherStore.mostUrgentAlert
-            )
-
-            // Large initial value forces a weather refresh on the first pass.
-            var secondsSinceWeatherRefresh: TimeInterval = 3600
-            while !Task.isCancelled {
-                // Mid-session alerts are the whole point of the safety layer, so
-                // the forecast stays fresh rather than frozen at session start.
-                if secondsSinceWeatherRefresh >= 300 {
-                    await weatherStore.refresh(force: true)
-                    secondsSinceWeatherRefresh = 0
-                }
-
-                // Cheap and local: distance updates are throttled inside the
-                // controller, so this can run often.
-                await liveActivity.update(
-                    distanceMeters: workoutManager.totalDistance,
-                    forecast: weatherStore.forecast,
-                    alert: weatherStore.mostUrgentAlert
-                )
-
-                do {
-                    try await Task.sleep(for: .seconds(30))
-                } catch {
-                    break // cancelled
-                }
-                secondsSinceWeatherRefresh += 30
-            }
+        .onOpenURL { url in
+            if url.scheme == "weatherstep", url.host == "workout" { selectedTab = 1 }
         }
-        .onChange(of: workoutManager.isTracking) { _, isTracking in
-            guard !isTracking else { return }
-            Task { await liveActivity.end() }
+        .onReceive(NotificationCenter.default.publisher(for: .openWeatherstepWorkout)) { _ in
+            selectedTab = 1
         }
     }
 }
 
-#Preview {
-    RootView()
+private struct WorkoutServiceStatus: View {
+    @ObservedObject var manager: WorkoutSessionManager
+    @ObservedObject var exporter: HealthKitWorkoutExporter
+    @ObservedObject var notifications: SafetyNotificationCoordinator
+    @ObservedObject var activity: LiveActivityController
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(spacing: 4) {
+            if manager.isTracking {
+                if notifications.permissionDenied {
+                    Button("Notifications disabled — open Settings") { openSettings() }
+                }
+                if let message = activity.statusMessage {
+                    Button(message) { openSettings() }
+                }
+            } else if let summary = manager.lastCompletedSession,
+                      let status = exporter.statuses[summary.id] {
+                Text(status.message)
+                if status.canRetry {
+                    Button("Retry Apple Health export") {
+                        Task { await exporter.export(summary: summary) }
+                    }
+                }
+            }
+        }
+        .font(.caption)
+        .multilineTextAlignment(.center)
+        .padding(.horizontal)
+    }
+
+    private func openSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+    }
 }
+
+#Preview { RootView() }

@@ -108,6 +108,12 @@ done and the findings are written up somewhere (even a short notes doc).
 - Safety alerts (always on) + comfort forecasting (opt-in duration-tailored
   timeline), behind `WeatherProvider`
 - Live Activity / Dynamic Island safety alerts
+- Live workout duration, distance, and session-step metrics using a hybrid
+  CMPedometer/HealthKit strategy
+- Local safety notifications for newly detected session alerts, deduplicated per
+  workout
+- Completed workout export to Apple Health as an `HKWorkout` record; Weatherstep
+  does not write duplicate step samples
 - Next-1-hour forecast for open/no-goal sessions
 - Basic dashboard: step/calorie chart, quick-start button — **done**
 - Static (non-animated) weather-state theming
