@@ -44,8 +44,6 @@ struct WorkoutSessionView: View {
             }
 
             nextHourForecast
-            Toggle("Comfort forecasts & notifications", isOn: $weatherStore.comfortUpdatesEnabled)
-                .font(.footnote)
             if weatherStore.comfortUpdatesEnabled, weatherStore.mostUrgentAlert == nil {
                 ForEach(weatherStore.comfortAlerts) { SafetyAlertBanner(alert: $0) }
             }

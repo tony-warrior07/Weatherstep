@@ -17,6 +17,11 @@ struct ContentView: View {
     // tabs read one forecast instead of fetching separately.
     @ObservedObject var weatherStore: WeatherStore
 
+    /// Dashboard actions are owned by the tab container so a quick start can
+    /// select the Workout tab without making this view know about navigation.
+    var onQuickStart: () -> Void = {}
+    var onOpenSettings: () -> Void = {}
+
     #if DEBUG
     // Debug-only manual step value for exercising the UI without HealthKit data.
     @State private var debugStepOverride = 0.0
@@ -41,12 +46,27 @@ struct ContentView: View {
             ScrollView {
                 LazyVStack(spacing: 14) {
                     WeatherHeaderCard(store: weatherStore)
+                    if !healthKitManager.healthAccessEnabled {
+                        healthAccessPrompt
+                    }
                     heroStepCount
-                    sessionMetricsRow
+                    dailyActivityMetrics
+                    if workoutManager.isTracking || workoutManager.lastCompletedSession != nil {
+                        sessionMetricsRow
+                    }
+                    if !workoutManager.isTracking {
+                        quickStartButton
+                    }
+                    WeatherTimelineView(store: weatherStore)
                     MapSnapshotCard(coordinate: workoutManager.lastLocation?.coordinate)
                         .frame(height: 180)
                         .themedCard(padding: 0)
-                    ActivityCaloriesChartView()
+                    ActivityCaloriesChartView(
+                        buckets: healthKitManager.hourlyCalories,
+                        statusMessage: healthKitManager.healthAccessEnabled
+                            ? healthKitManager.dailyActivityMessage
+                            : "Connect Apple Health in Settings to see activity calories"
+                    )
                 }
                 .padding(.horizontal)
                 // Breathing room under the navigation bar, whose inline title and
@@ -71,7 +91,7 @@ struct ContentView: View {
             }
         }
         .task {
-            healthKitManager.requestAuthorization()
+            healthKitManager.refreshIfEnabled()
         }
     }
 
@@ -81,7 +101,7 @@ struct ContentView: View {
     // dominant element the rest of the screen supports.
     private var heroStepCount: some View {
         VStack(spacing: 4) {
-            Text("\(Int(healthKitManager.todaySteps))")
+            Text(healthKitManager.healthAccessEnabled ? "\(Int(healthKitManager.todaySteps))" : "—")
                 .font(Theme.hero(56))
                 .contentTransition(.numericText())
                 .foregroundStyle(.primary)
@@ -91,6 +111,26 @@ struct ContentView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 4)
+    }
+
+    /// Supporting daily totals sit below the step hero. A missing HealthKit
+    /// value is shown as an em dash rather than as an invented zero.
+    private var dailyActivityMetrics: some View {
+        HStack(spacing: 24) {
+            metric(
+                value: healthKitManager.todayDistanceMeters.map {
+                    String(format: "%.1f km", $0 / 1000)
+                } ?? "—",
+                label: "Distance today"
+            )
+            metric(
+                value: healthKitManager.todayActiveCalories.map {
+                    String(format: "%.0f kcal", $0)
+                } ?? "—",
+                label: "Active calories"
+            )
+        }
+        .frame(maxWidth: .infinity)
     }
 
     // Live distance and elapsed time from the shared workout manager, styled as
@@ -118,6 +158,40 @@ struct ContentView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
+    }
+
+    private var healthAccessPrompt: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Connect Apple Health", systemImage: "heart.text.square")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.primary)
+            Text("Allow Weatherstep to show your daily steps, distance, and active calories on this device.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Open Settings") {
+                onOpenSettings()
+            }
+            .font(.subheadline.weight(.semibold))
+            .buttonStyle(.borderedProminent)
+            .tint(Theme.accent)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .themedCard()
+    }
+
+    private var quickStartButton: some View {
+        Button {
+            onQuickStart()
+        } label: {
+            Label("Start Workout", systemImage: "figure.run")
+                .font(.headline)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(Theme.accent)
+        .accessibilityHint("Opens the workout screen and starts an open running workout")
     }
 
     // Formats seconds as hh:mm:ss when an hour or more has elapsed, otherwise

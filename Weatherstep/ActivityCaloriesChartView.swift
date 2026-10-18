@@ -5,146 +5,115 @@ import Charts
 struct HourlyCalorieBucket: Identifiable, Equatable {
     /// Uses the start hour as a stable identity.
     var id: Int { startHour }
-    /// Stores the one-hour bucket's 24-hour start value (0..<24).
+    /// Stores the local one-hour bucket's 24-hour start value (0..<24).
     let startHour: Int
-    /// Stores the calories burned during this hour.
+    /// Stores the real active calories burned during this hour.
     let caloriesBurned: Double
 }
 
 struct ActivityCaloriesChartView: View {
-    /// Holds the 24-hour mock calorie data, generated once so bars don't shift
-    /// randomly on redraw.
-    @State private var mockData: [HourlyCalorieBucket] = []
+    /// The chart is intentionally input-only. The parent supplies HealthKit's
+    /// local-day buckets and optional status text.
+    private let buckets: [HourlyCalorieBucket]
+    private let statusMessage: String?
+
+    init(buckets: [HourlyCalorieBucket] = [], statusMessage: String? = nil) {
+        self.buckets = buckets
+        self.statusMessage = statusMessage
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            // Header: bold title and muted active-period subtitle.
             VStack(alignment: .leading, spacing: 4) {
                 Text("Activity calories")
                     .font(.title2.bold())
                     .foregroundStyle(.primary)
 
-                Text("Most active period: \(mostActivePeriod)")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-
-            // Chart area — bars in the single accent color, thin capsules per
-            // the established card style.
-            Chart {
-                ForEach(mockData) { bucket in
-                    BarMark(
-                        // Center the bar in the middle of the 1-hour bin (e.g., 7.5 for hour 7)
-                        // to prevent overlap with tick boundaries and match the reference image style.
-                        x: .value("Time", Double(bucket.startHour) + 0.5),
-                        y: .value("Calories", bucket.caloriesBurned),
-                        width: .fixed(8)
-                    )
-                    .foregroundStyle(Theme.accent)
-                    // Corner radius of 4 on a width of 8 creates a perfect capsule.
-                    .cornerRadius(4)
+                if let statusMessage {
+                    Text(statusMessage)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                } else if validBuckets.isEmpty {
+                    Text("No active energy data available")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("Most active period: \(mostActivePeriod)")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
             }
-            // Baseline and custom X-axis labels at 0, 6, 12, 18, and (h) at the far right.
-            .chartXAxis {
-                AxisMarks(values: [0, 6, 12, 18, 24]) { value in
-                    AxisGridLine()
-                        .foregroundStyle(.secondary.opacity(1.0))
 
-                    AxisTick(stroke: StrokeStyle(lineWidth: 1))
-                        .foregroundStyle(.secondary.opacity(0.3))
+            if !validBuckets.isEmpty {
+                Chart {
+                    ForEach(validBuckets) { bucket in
+                        BarMark(
+                            // Center the bar in the middle of the one-hour bin.
+                            x: .value("Time", Double(bucket.startHour) + 0.5),
+                            y: .value("Calories", bucket.caloriesBurned),
+                            width: .fixed(8)
+                        )
+                        .foregroundStyle(Theme.accent)
+                        .cornerRadius(4)
+                    }
+                }
+                .chartXAxis {
+                    AxisMarks(values: [0, 6, 12, 18, 24]) { value in
+                        AxisGridLine()
+                            .foregroundStyle(.secondary.opacity(1.0))
 
-                    if let hour = value.as(Int.self) {
-                        AxisValueLabel {
-                            if hour == 24 {
-                                Text("(h)")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            } else {
-                                Text("\(hour)")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                        AxisTick(stroke: StrokeStyle(lineWidth: 1))
+                            .foregroundStyle(.secondary.opacity(0.3))
+
+                        if let hour = value.as(Int.self) {
+                            AxisValueLabel {
+                                if hour == 24 {
+                                    Text("(h)")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                } else {
+                                    Text("\(hour)")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
                             }
                         }
                     }
                 }
+                .chartYAxis(.hidden)
+                .chartXScale(domain: 0...24)
+                .chartYScale(domain: 0...yAxisLimit)
+                .frame(height: 104)
             }
-            // Hide the Y-axis entirely per reference image.
-            .chartYAxis(.hidden)
-            // Fix the x domain from 0 to 24 so the baseline covers the full 24-hour range.
-            .chartXScale(domain: 0...24)
-            // Add vertical headroom for the bars.
-            .chartYScale(domain: 0...yAxisLimit)
-            .frame(height: 104)
         }
-        // Chart card: filled with a variant of the current page background so it
-        // stays distinguishable from the background it sits on.
         .themedChartCard()
-        .onAppear {
-            if mockData.isEmpty {
-                mockData = generateMockCalorieData()
-            }
-        }
     }
 
-    /// Computes the Y-axis limit with padding so the tallest bar doesn't touch the top boundary.
+    /// Filters malformed input so a bad HealthKit value cannot become a bar.
+    private var validBuckets: [HourlyCalorieBucket] {
+        buckets
+            .filter {
+                (0..<24).contains($0.startHour) &&
+                $0.caloriesBurned.isFinite &&
+                $0.caloriesBurned >= 0
+            }
+    }
+
+    /// Computes the Y-axis limit with padding so the tallest bar does not touch the top boundary.
     private var yAxisLimit: Double {
-        let maxCalories = mockData.map(\.caloriesBurned).max() ?? 100
+        let maxCalories = validBuckets.map(\.caloriesBurned).max() ?? 100
         return max(100.0, maxCalories * 1.15)
     }
 
-    /// Computes the 1-hour time frame with the highest calorie burn.
+    /// Computes the one-hour time frame with the highest calorie burn.
     private var mostActivePeriod: String {
-        guard let maxBucket = mockData.max(by: { $0.caloriesBurned < $1.caloriesBurned }),
+        guard let maxBucket = validBuckets.max(by: { $0.caloriesBurned < $1.caloriesBurned }),
               maxBucket.caloriesBurned > 0 else {
             return "None"
         }
         let startHour = maxBucket.startHour
         let endHour = startHour + 1
         return String(format: "%02d:00 - %02d:00", startHour, endHour)
-    }
-
-    /// Generates realistic calorie distribution with mock walking spikes.
-    private func generateMockCalorieData() -> [HourlyCalorieBucket] {
-        return (0..<24).map { hour in
-            let baseCalories: Double
-            let variation: Double
-
-            switch hour {
-            case 0..<6: // Sleeping: very low
-                baseCalories = 0.0
-                variation = Double.random(in: 0...4)
-            case 6..<9: // Morning wake/commute: high activity potential
-                baseCalories = 30.0
-                variation = Double.random(in: 10...50)
-            case 9..<12: // Late morning: includes the peak active hour
-                baseCalories = 45.0
-                variation = Double.random(in: 20...75)
-            case 12..<15: // Midday/Lunch: moderate activity
-                baseCalories = 25.0
-                variation = Double.random(in: 10...40)
-            case 15..<18: // Afternoon work: low to moderate activity
-                baseCalories = 15.0
-                variation = Double.random(in: 5...25)
-            case 18..<21: // Evening walk/home: moderate activity
-                baseCalories = 20.0
-                variation = Double.random(in: 10...35)
-            default: // 21..<24 // Wind down: very low
-                baseCalories = 0.0
-                variation = Double.random(in: 0...6)
-            }
-
-            // Randomly set some inactive hours to zero to simulate non-continuous activity
-            let isActive: Bool
-            if hour >= 6 && hour <= 21 {
-                isActive = Double.random(in: 0...1) > 0.15
-            } else {
-                isActive = Double.random(in: 0...1) > 0.8
-            }
-
-            let finalCalories = isActive ? (baseCalories + variation) : 0.0
-            return HourlyCalorieBucket(startHour: hour, caloriesBurned: round(finalCalories))
-        }
     }
 }
 

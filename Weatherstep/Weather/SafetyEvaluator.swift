@@ -34,14 +34,56 @@ struct SafetyEvaluator {
 
     /// All alerts for a window, most urgent first.
     ///
-    /// Sorted by severity and then by id so the output is stable: without the
-    /// tiebreak, two equally severe alerts could swap places between refreshes
-    /// and make the Live Activity re-render for no reason.
-    func alerts(for forecast: SessionForecast) -> [SafetyAlert] {
+    /// Sorted by severity, official-first, and then by id so the output is
+    /// stable: without the tiebreak, two equally severe alerts could swap
+    /// places between refreshes and make the Live Activity re-render for no
+    /// reason.
+    /// - Parameter now: Evaluation time for expiration. It is injectable for
+    ///   deterministic tests and must not be sourced from alert metadata.
+    func alerts(for forecast: SessionForecast, now: Date = Date()) -> [SafetyAlert] {
         let moments = forecast.everyMoment
-        guard !moments.isEmpty else { return [] }
-
         var alerts: [SafetyAlert] = []
+        let evaluationDate = now
+
+        // Availability is metadata, not a safety conclusion. Keep any warning
+        // data supplied with the forecast even if the provider marked the query
+        // unavailable, and only remove warnings that have definitely expired.
+        let activeOfficialAlerts = forecast.officialAlerts
+            .filter { warning in
+                guard let expirationDate = warning.expirationDate else { return true }
+                return evaluationDate < expirationDate
+            }
+            .sorted { lhs, rhs in
+                if lhs.severity != rhs.severity { return lhs.severity > rhs.severity }
+                if lhs.id != rhs.id { return lhs.id < rhs.id }
+                if lhs.summary != rhs.summary { return lhs.summary < rhs.summary }
+                if lhs.source != rhs.source { return lhs.source < rhs.source }
+                let lhsExpiration = lhs.expirationDate?.timeIntervalSince1970 ?? .greatestFiniteMagnitude
+                let rhsExpiration = rhs.expirationDate?.timeIntervalSince1970 ?? .greatestFiniteMagnitude
+                if lhsExpiration != rhsExpiration { return lhsExpiration < rhsExpiration }
+                let lhsMetadata = lhs.metadataDate?.timeIntervalSince1970 ?? .greatestFiniteMagnitude
+                let rhsMetadata = rhs.metadataDate?.timeIntervalSince1970 ?? .greatestFiniteMagnitude
+                return lhsMetadata < rhsMetadata
+            }
+
+        // A provider can repeat the same official warning while refreshing.
+        // Stable IDs make deduplication deterministic without interpreting the
+        // warning's human-language summary.
+        var seenOfficialIDs = Set<String>()
+        for official in activeOfficialAlerts where seenOfficialIDs.insert(official.id).inserted {
+            let sourceDescription = official.source.isEmpty ? "an official source" : official.source
+            alerts.append(SafetyAlert(
+                id: official.id,
+                title: official.summary.isEmpty ? "Official weather warning" : official.summary,
+                message: "Official warning from \(sourceDescription). Review the linked details before your session.",
+                severity: official.severity,
+                systemImage: "exclamationmark.triangle.fill",
+                source: official.source,
+                detailsURL: official.detailsURL
+            ))
+        }
+
+        guard !moments.isEmpty else { return alerts }
 
         if moments.contains(where: { $0.condition == .thunderstorm }) {
             alerts.append(SafetyAlert(
@@ -95,17 +137,18 @@ struct SafetyEvaluator {
             alerts.append(SafetyAlert(
                 id: "cold",
                 title: "Extreme cold",
-                message: String(format: "Feels like %.0f °C at the coldest point. Frostbite risk on exposed skin.", lowestApparent),
+                message: String(format: "Feels like %.0f °C at the coldest point. Cold may increase frostbite risk on exposed skin.", lowestApparent),
                 severity: .severe,
                 systemImage: "thermometer.snowflake"
             ))
         }
 
         // Probability says nothing about rainfall amount or local flooding.
-        // Only an explicit heavy-rain condition justifies this surface warning.
+        // Only an explicit heavy-rain condition justifies this surface warning;
+        // this is not a flood or flash-flood claim.
         if moments.contains(where: { $0.condition == .heavyRain }) {
             alerts.append(SafetyAlert(
-                id: "flood",
+                id: "heavyRain",
                 title: "Heavy rain",
                 message: "Heavy rain is forecast. Watch for standing water, slippery paths and poor visibility.",
                 severity: .warning,
@@ -125,6 +168,9 @@ struct SafetyEvaluator {
 
         return alerts.sorted { lhs, rhs in
             if lhs.severity != rhs.severity { return lhs.severity > rhs.severity }
+            let lhsIsOfficial = lhs.source != nil || lhs.detailsURL != nil
+            let rhsIsOfficial = rhs.source != nil || rhs.detailsURL != nil
+            if lhsIsOfficial != rhsIsOfficial { return lhsIsOfficial }
             return lhs.id < rhs.id
         }
     }

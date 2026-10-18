@@ -9,6 +9,7 @@ import SwiftUI
 struct WeatherHeaderCard: View {
     @ObservedObject var store: WeatherStore
     @Environment(\.weatherPalette) private var palette
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -26,15 +27,48 @@ struct WeatherHeaderCard: View {
                 ForEach(store.alerts) { alert in
                     SafetyAlertBanner(alert: alert)
                 }
-                Text(forecast.source.attribution)
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                if !store.alerts.isEmpty {
+                    Text("Weatherstep alerts are informational and do not replace official warnings. Check your national meteorological service before making a safety decision.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                weatherAttribution(for: forecast)
             } else {
                 unavailableState
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .themedCard()
+    }
+
+    @ViewBuilder
+    private func weatherAttribution(for forecast: SessionForecast) -> some View {
+        if let attribution = forecast.attribution {
+            Link(destination: attribution.legalPageURL) {
+                AsyncImage(url: colorScheme == .dark
+                           ? attribution.combinedMarkDarkURL
+                           : attribution.combinedMarkLightURL) { phase in
+                    switch phase {
+                    case .success(let image):
+                        image
+                            .resizable()
+                            .scaledToFit()
+                    default:
+                        Text(attribution.serviceName)
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+                .frame(maxWidth: 180, minHeight: 16, maxHeight: 22, alignment: .leading)
+            }
+            .accessibilityLabel("Weather attribution: \(attribution.serviceName)")
+            .accessibilityHint("Opens the weather provider's legal information")
+        } else {
+            Text(forecast.source.attribution)
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+        }
     }
 
     // MARK: - Sections

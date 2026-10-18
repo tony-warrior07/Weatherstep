@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 // Provider-agnostic weather vocabulary. Nothing in this file knows that
 // WeatherKit or Open-Meteo exist — providers translate into these types, which
@@ -92,6 +93,68 @@ struct HourlyWeather: Equatable, Codable, Identifiable, Sendable {
     let isDaylight: Bool
 }
 
+/// Whether the provider was able to answer the official-alert query.
+///
+/// `.available` means the query returned a list (possibly empty), not that it
+/// is safe to go outside. `.unavailable` means we have no official-alert answer.
+enum OfficialAlertAvailability: String, Codable, Equatable, Sendable {
+    case available
+    case unavailable
+}
+
+/// A government or other official warning translated into provider-neutral data.
+///
+/// `metadataDate` is the provider's request metadata date. It describes when the
+/// data was requested, not when the warning began, so it must not be
+/// used as `SafetyAlert.effectiveAt` or as an onset time.
+struct OfficialWeatherAlert: Equatable, Codable, Hashable, Identifiable, Sendable {
+    var id: String { Self.stableID(source: source, detailsURL: detailsURL) }
+    let summary: String
+    let source: String
+    let detailsURL: URL
+    let severity: SafetySeverity
+    /// When this warning data expires; not proof that the hazard has ended.
+    let expirationDate: Date?
+    let metadataDate: Date?
+
+    init(
+        summary: String,
+        source: String,
+        detailsURL: URL,
+        severity: SafetySeverity,
+        expirationDate: Date? = nil,
+        metadataDate: Date? = nil
+    ) {
+        self.summary = summary
+        self.source = source
+        self.detailsURL = detailsURL
+        self.severity = severity
+        self.expirationDate = expirationDate
+        self.metadataDate = metadataDate
+    }
+
+    /// A compact, stable ID across launches/devices, including with long URLs.
+    /// Length-prefixing separates the original source from the URL unambiguously;
+    /// SHA-256 avoids Swift's per-process randomized `hashValue`.
+    static func stableID(source: String, detailsURL: URL) -> String {
+        let material = Data("\(source.utf8.count):\(source)\(detailsURL.absoluteString)".utf8)
+        let hex = SHA256.hash(data: material).map { String(format: "%02x", $0) }.joined()
+        return "official.\(hex)"
+    }
+}
+
+/// Provider-supplied attribution assets and legal link. Apple Weather requires
+/// the combined mark and legal link when displaying its data.
+///
+/// The whole value on `SessionForecast` is optional because an attribution
+/// request failure must not discard an otherwise usable weather response.
+struct WeatherAttributionMetadata: Equatable, Codable, Hashable, Sendable {
+    let serviceName: String
+    let combinedMarkLightURL: URL
+    let combinedMarkDarkURL: URL
+    let legalPageURL: URL
+}
+
 /// Which implementation produced a forecast.
 ///
 /// Carried through to the UI on purpose: the dashboard shows an attribution
@@ -99,8 +162,8 @@ struct HourlyWeather: Equatable, Codable, Identifiable, Sendable {
 /// the user can always tell which source is live rather than trusting that
 /// sample data is real data.
 enum WeatherSource: String, CaseIterable, Codable, Sendable {
-    /// Apple WeatherKit. The intended v1 release source; requires the paid
-    /// Apple Developer Program membership plus the WeatherKit capability.
+    /// Apple WeatherKit, the production v1 source. Capability and account
+    /// configuration are deployment concerns, not model state.
     case weatherKit
     /// Open-Meteo: free, no API key, non-commercial terms. Development/testing
     /// source while WeatherKit is unavailable.
@@ -117,7 +180,8 @@ enum WeatherSource: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// Attribution text shown under the weather header.
+    /// Plain source label; Apple Weather's mark/link requirements are carried
+    /// separately in `SessionForecast.attribution`.
     var attribution: String {
         switch self {
         case .weatherKit: return "  Apple Weather"
@@ -134,6 +198,31 @@ struct SessionForecast: Equatable, Sendable {
     /// session duration.
     let hourly: [HourlyWeather]
     let source: WeatherSource
+
+    /// Official warnings returned by the provider for this location.
+    let officialAlerts: [OfficialWeatherAlert]
+    /// Whether the provider could answer the official-alert query. This status
+    /// is intentionally independent from `officialAlerts`: unavailable does
+    /// not mean that no warning exists.
+    let officialAlertAvailability: OfficialAlertAvailability
+    /// Apple Weather attribution, when WeatherKit returned it successfully.
+    let attribution: WeatherAttributionMetadata?
+
+    init(
+        current: WeatherSnapshot,
+        hourly: [HourlyWeather],
+        source: WeatherSource,
+        officialAlerts: [OfficialWeatherAlert] = [],
+        officialAlertAvailability: OfficialAlertAvailability = .unavailable,
+        attribution: WeatherAttributionMetadata? = nil
+    ) {
+        self.current = current
+        self.hourly = hourly
+        self.source = source
+        self.officialAlerts = officialAlerts
+        self.officialAlertAvailability = officialAlertAvailability
+        self.attribution = attribution
+    }
 
     /// The forecast window as a single sequence for rule evaluation: the
     /// current snapshot first, then every future hour. Safety rules must
@@ -155,8 +244,7 @@ struct SessionForecast: Equatable, Sendable {
         return moments
     }
 
-    /// The subset of a forecast that the safety rules read, so the evaluator
-    /// never has to know about dates, sources, or lighting.
+    /// The subset of a forecast read by the local threshold-based safety rules.
     struct Moment: Equatable, Sendable {
         let condition: WeatherCondition
         let apparentTemperatureC: Double

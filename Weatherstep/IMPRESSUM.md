@@ -1,16 +1,13 @@
 > **Draft — not final legal text.** This uses the private-individual /
-> freelancer template since the legal form for Weatherstep isn't decided
-> yet. If the Business@school team later registers a UG or GmbH and
-> Weatherstep moves under that entity, swap to the company template noted
-> at the bottom. Have this reviewed before publishing.
+> freelancer form while the legal form for Weatherstep remains undecided.
+> If Weatherstep later moves under a UG or GmbH, replace this with the
+> company details. Have this reviewed before publishing.
 
 # Impressum
 
 Angaben gemäß § 5 DDG (Digitale-Dienste-Gesetz)
 
 Tony-Ethan Quentin Lübeck
-"Tony Lübeck"; you do not need to list every middle name, only enough to
-reliably identify you]
 Hofeweg 10
 02828, Görlitz
 Deutschland

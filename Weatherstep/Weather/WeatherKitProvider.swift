@@ -4,20 +4,9 @@ import WeatherKit
 
 /// WeatherProvider backed by Apple WeatherKit.
 ///
-/// **This is the intended v1 release source**, and it cannot produce data yet:
-/// WeatherKit requires the paid Apple Developer Program membership plus the
-/// WeatherKit capability enabled on the App ID (`com.apple.developer.weatherkit`).
-/// Neither is in place (TASKS.md Phase 0), so `WeatherService` fails here at
-/// runtime even though this file compiles and its entitlement is absent.
-///
-/// Deliberately no entitlement has been added to Weatherstep.entitlements yet:
-/// adding one that the provisioning profile doesn't carry breaks signing, and
-/// the capability can only be enabled once the membership exists. When it does,
-/// the only change needed is adding that entitlement — the rest of the app
-/// already routes through this type.
-///
-/// This is also the single file that would change if WeatherKit's terms,
-/// pricing, or availability moved (ROADMAP.md §4).
+/// This is the only production provider. Entitlement and membership state is a
+/// deployment concern; a failed request is reported as a request failure rather
+/// than guessed to be a particular account/configuration problem.
 final class WeatherKitProvider: WeatherProvider {
     private let service: WeatherService
     private let now: () -> Date
@@ -30,20 +19,30 @@ final class WeatherKitProvider: WeatherProvider {
     func fetchForecast(for coordinate: Coordinate, duration: TimeInterval) async throws -> SessionForecast {
         let window = duration.clampedForecastWindow
         let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        let requestedAt = now()
+
+        // Independent metadata endpoint: failure must not discard the weather.
+        async let attribution = fetchAttribution()
 
         let current: CurrentWeather
         let hourly: Forecast<HourWeather>
         do {
             (current, hourly) = try await service.weather(for: location, including: .current, .hourly)
         } catch {
-            // Without the entitlement this is the path every call takes, so the
-            // message names the real cause instead of a generic failure.
-            throw WeatherProviderError.unavailable(
-                reason: "WeatherKit request failed (missing Apple Developer Program membership / WeatherKit capability?): \(error.localizedDescription)"
-            )
+            throw WeatherProviderError.requestFailed(underlying: error)
         }
 
-        let hours = makeHourly(hourly, window: window, now: now())
+        // Official alerts are optional by region and can fail independently of
+        // the weather conditions. A nil result or failed alert query remains an
+        // explicit unavailable status rather than an empty, safe answer.
+        let rawAlerts: [WeatherKit.WeatherAlert]?
+        do {
+            rawAlerts = try await service.weather(for: location, including: .alerts)
+        } catch {
+            rawAlerts = nil
+        }
+
+        let hours = makeHourly(hourly, window: window, now: requestedAt)
         let snapshot = WeatherSnapshot(
             date: current.date,
             condition: Self.condition(from: current.condition),
@@ -51,12 +50,35 @@ final class WeatherKitProvider: WeatherProvider {
             apparentTemperatureC: current.apparentTemperature.converted(to: .celsius).value,
             windSpeedMPS: current.wind.speed.converted(to: .metersPerSecond).value,
             // CurrentWeather has no precipitation chance; carry the matching
-            // hour's value so the flood rule still sees a real number.
+            // hour's value for precipitation guidance.
             precipitationProbability: hours.first?.precipitationProbability ?? 0,
             isDaylight: current.isDaylight
         )
 
-        return SessionForecast(current: snapshot, hourly: hours, source: .weatherKit)
+        let officialAlerts = Self.makeOfficialAlerts(from: rawAlerts)
+
+        return SessionForecast(
+            current: snapshot,
+            hourly: hours,
+            source: .weatherKit,
+            officialAlerts: officialAlerts,
+            officialAlertAvailability: rawAlerts == nil ? .unavailable : .available,
+            attribution: await attribution
+        )
+    }
+
+    private func fetchAttribution() async -> WeatherAttributionMetadata? {
+        do {
+            let value = try await service.attribution
+            return WeatherAttributionMetadata(
+                serviceName: value.serviceName,
+                combinedMarkLightURL: value.combinedMarkLightURL,
+                combinedMarkDarkURL: value.combinedMarkDarkURL,
+                legalPageURL: value.legalPageURL
+            )
+        } catch {
+            return nil
+        }
     }
 
     private func makeHourly(_ forecast: Forecast<HourWeather>, window: TimeInterval, now: Date) -> [HourlyWeather] {
@@ -74,6 +96,63 @@ final class WeatherKitProvider: WeatherProvider {
                     isDaylight: hour.isDaylight
                 )
             }
+    }
+
+    // MARK: - Official alert mapping (pure primitives)
+
+    /// Maps the SDK alert value into the provider-neutral warning model.
+    static func makeOfficialAlert(from alert: WeatherKit.WeatherAlert) -> OfficialWeatherAlert {
+        makeOfficialAlert(
+            summary: alert.summary,
+            source: alert.source,
+            detailsURL: alert.detailsURL,
+            severityRawValue: alert.severity.rawValue,
+            expirationDate: alert.metadata.expirationDate,
+            metadataDate: alert.metadata.date
+        )
+    }
+
+    /// Maps an optional SDK result while preserving the distinction between a
+    /// known empty response and an unavailable response in the caller.
+    static func makeOfficialAlerts(from alerts: [WeatherKit.WeatherAlert]?) -> [OfficialWeatherAlert] {
+        alerts?.map { makeOfficialAlert(from: $0) } ?? []
+    }
+
+    /// Testable without constructing a WeatherKit value, whose initializer is
+    /// not public in every SDK build.
+    static func makeOfficialAlert(
+        summary: String,
+        source: String,
+        detailsURL: URL,
+        severityRawValue: String,
+        expirationDate: Date?,
+        metadataDate: Date?
+    ) -> OfficialWeatherAlert {
+        OfficialWeatherAlert(
+            summary: summary,
+            source: source,
+            detailsURL: detailsURL,
+            severity: safetySeverity(forGovernmentSeverity: severityRawValue),
+            expirationDate: expirationDate,
+            metadataDate: metadataDate
+        )
+    }
+
+    /// Government severity is not a promise that the app can safely interpret
+    /// every future value. Known values map conservatively; unknown values keep
+    /// the original warning visible at advisory severity instead of guessing a
+    /// more urgent hazard.
+    static func safetySeverity(forGovernmentSeverity rawValue: String) -> SafetySeverity {
+        switch rawValue.lowercased() {
+        case "minor":
+            return .advisory
+        case "moderate":
+            return .warning
+        case "severe", "extreme":
+            return .severe
+        default:
+            return .advisory
+        }
     }
 
     /// Maps WeatherKit's 34-case condition enum onto our smaller vocabulary.

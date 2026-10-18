@@ -63,16 +63,16 @@ struct SafetyEvaluatorTests {
         #expect(alerts.isEmpty)
     }
 
-    @Test func aSingleWetHourDoesNotTripTheFloodRule() {
+    @Test func aSingleWetHourDoesNotTripTheHeavyRainRule() {
         let alerts = evaluator.alerts(for: Self.forecast(precipitation: [0.9, 0.1]))
 
-        #expect(alerts.contains { $0.id == "flood" } == false)
+        #expect(alerts.contains { $0.id == "heavyRain" } == false)
     }
 
-    @Test func heavyRainTripsTheFloodRuleImmediately() {
+    @Test func heavyRainTripsTheHeavyRainRuleImmediately() {
         let alerts = evaluator.alerts(for: Self.forecast(conditions: [.heavyRain], precipitation: [0.2]))
 
-        #expect(alerts.first { $0.id == "flood" }?.severity == .warning)
+        #expect(alerts.first { $0.id == "heavyRain" }?.severity == .warning)
     }
 
     @Test func fogProducesAdvisory() {
@@ -118,7 +118,146 @@ struct SafetyEvaluatorTests {
         #expect(evaluator.alerts(for: forecast).map(\.id) == evaluator.alerts(for: forecast).map(\.id))
     }
 
+    @Test func officialWarningKeepsItsSourceAndLinkAndWinsEqualSeverityTies() {
+        let detailsURL = URL(string: "https://alerts.example.test/official/heavy-rain")!
+        let warning = OfficialWeatherAlert(
+            summary: "Amtliche Starkregenwarnung",
+            source: "Deutscher Wetterdienst",
+            detailsURL: detailsURL,
+            severity: .warning,
+            expirationDate: Self.start.addingTimeInterval(3600),
+            metadataDate: Self.start.addingTimeInterval(600)
+        )
+        let alerts = evaluator.alerts(for: Self.forecastWithOfficial(
+            [warning],
+            availability: .available,
+            conditions: [.heavyRain]
+        ), now: Self.start)
+
+        #expect(alerts.first?.id == warning.id)
+        #expect(alerts.first?.severity == .warning)
+        #expect(alerts.first?.title == "Amtliche Starkregenwarnung")
+        #expect(alerts.first?.source == "Deutscher Wetterdienst")
+        #expect(alerts.first?.detailsURL == detailsURL)
+        #expect(alerts.first?.effectiveAt == nil)
+        #expect(alerts.contains { $0.id == "heavyRain" })
+    }
+
+    @Test func officialWarningsExpireAtTheBoundary() {
+        let now = Self.start
+        let expired = OfficialWeatherAlert(
+            summary: "Expired",
+            source: "Source",
+            detailsURL: URL(string: "https://alerts.example.test/expired")!,
+            severity: .warning,
+            expirationDate: now,
+            metadataDate: now.addingTimeInterval(3600)
+        )
+        let active = OfficialWeatherAlert(
+            summary: "Active",
+            source: "Source",
+            detailsURL: URL(string: "https://alerts.example.test/active")!,
+            severity: .warning,
+            expirationDate: now.addingTimeInterval(1),
+            metadataDate: now.addingTimeInterval(3600)
+        )
+
+        let alerts = evaluator.alerts(for: Self.forecastWithOfficial(
+            [expired, active],
+            availability: .available
+        ), now: now)
+
+        #expect(alerts.contains { $0.id == expired.id } == false)
+        #expect(alerts.contains { $0.id == active.id })
+    }
+
+    @Test func metadataDateDoesNotBecomeAnAlertOnset() {
+        let warning = OfficialWeatherAlert(
+            summary: "Warning issued later in the response metadata",
+            source: "Source",
+            detailsURL: URL(string: "https://alerts.example.test/metadata-date")!,
+            severity: .advisory,
+            expirationDate: Self.start.addingTimeInterval(3600),
+            metadataDate: Self.start.addingTimeInterval(7200)
+        )
+
+        let alert = evaluator.alerts(for: Self.forecastWithOfficial(
+            [warning],
+            availability: .available
+        ), now: Self.start).first { $0.id == warning.id }
+
+        #expect(alert != nil)
+        #expect(alert?.effectiveAt == nil)
+    }
+
+    @Test func duplicateOfficialWarningsCollapseDeterministically() {
+        let detailsURL = URL(string: "https://alerts.example.test/duplicate")!
+        let advisory = OfficialWeatherAlert(
+            summary: "Duplicate advisory",
+            source: "Source",
+            detailsURL: detailsURL,
+            severity: .advisory,
+            expirationDate: Self.start.addingTimeInterval(3600)
+        )
+        let severe = OfficialWeatherAlert(
+            summary: "Duplicate severe",
+            source: "Source",
+            detailsURL: detailsURL,
+            severity: .severe,
+            expirationDate: Self.start.addingTimeInterval(3600)
+        )
+
+        let alerts = evaluator.alerts(for: Self.forecastWithOfficial(
+            [advisory, severe, advisory],
+            availability: .available
+        ), now: Self.start)
+        let matching = alerts.filter { $0.id == advisory.id }
+
+        #expect(matching.count == 1)
+        #expect(matching.first?.severity == .severe)
+        #expect(matching.first?.title == "Duplicate severe")
+    }
+
+    @Test func unavailableOfficialAlertsDoNotSuppressDistinctLocalHazards() {
+        let warning = OfficialWeatherAlert(
+            summary: "Official warning with unavailable status",
+            source: "Source",
+            detailsURL: URL(string: "https://alerts.example.test/unavailable")!,
+            severity: .warning,
+            expirationDate: Self.start.addingTimeInterval(3600)
+        )
+        let alerts = evaluator.alerts(for: Self.forecastWithOfficial(
+            [warning],
+            availability: .unavailable,
+            conditions: [.heavyRain]
+        ), now: Self.start)
+
+        #expect(alerts.contains { $0.id == warning.id })
+        #expect(alerts.contains { $0.id == "heavyRain" })
+    }
+
+    @Test func nonEnglishOfficialSummaryDoesNotSuppressADistinctLocalHazard() {
+        let warning = OfficialWeatherAlert(
+            summary: "Alerte de brouillard",
+            source: "Météo-France",
+            detailsURL: URL(string: "https://alerts.example.test/fog")!,
+            severity: .advisory,
+            expirationDate: Self.start.addingTimeInterval(3600)
+        )
+
+        let alerts = evaluator.alerts(for: Self.forecastWithOfficial(
+            [warning],
+            availability: .available,
+            conditions: [.fog]
+        ), now: Self.start)
+
+        #expect(alerts.contains { $0.id == warning.id })
+        #expect(alerts.contains { $0.id == "fog" })
+    }
+
     // MARK: - Fixture helper
+
+    private static let start = Date(timeIntervalSince1970: 1_759_755_600)
 
     /// Builds a forecast whose `current` moment and hourly entries share one
     /// value per supplied array index, so each rule can be isolated by passing a
@@ -137,7 +276,7 @@ struct SafetyEvaluatorTests {
             return array[index % array.count]
         }
 
-        let start = Date(timeIntervalSince1970: 1_759_755_600)
+        let start = Self.start
         let moments = (0..<count).map { index in
             (
                 condition: value(conditions, .clear, at: index),
@@ -169,5 +308,20 @@ struct SafetyEvaluatorTests {
             )
         }
         return SessionForecast(current: current, hourly: hourly, source: .mock)
+    }
+
+    private static func forecastWithOfficial(
+        _ officialAlerts: [OfficialWeatherAlert],
+        availability: OfficialAlertAvailability,
+        conditions: [WeatherCondition] = [.clear]
+    ) -> SessionForecast {
+        let base = forecast(conditions: conditions)
+        return SessionForecast(
+            current: base.current,
+            hourly: base.hourly,
+            source: base.source,
+            officialAlerts: officialAlerts,
+            officialAlertAvailability: availability
+        )
     }
 }

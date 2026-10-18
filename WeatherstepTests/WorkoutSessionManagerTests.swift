@@ -48,17 +48,25 @@ struct WorkoutSessionManagerTests {
     // Validates that updateDistance() accumulates valid fixes while skipping noisy or invalid positions.
     @Test func updateDistanceAddsValidFixesAndIgnoresNoisyOrInvalidPositions() {
         let manager = Self.makeManager()
-        manager.startSession()
+        // Use a fixed, past session window so the test does not depend on two
+        // successive Date() calls having a strictly increasing timestamp on the
+        // simulator.
+        let start = Date(timeIntervalSince1970: 1_759_755_600)
+        manager.startSession(at: start)
         defer { manager.stopSession() }
 
-        let goodLocation = makeCLLocation(latitude: 40.0, longitude: -70.0, accuracy: 15)
-        let badLocation = makeCLLocation(latitude: 40.1, longitude: -70.1, accuracy: 50)
+        let goodLocation = makeCLLocation(latitude: 40.0, longitude: -70.0, accuracy: 15,
+                                          timestamp: start.addingTimeInterval(1))
+        let badLocation = makeCLLocation(latitude: 40.1, longitude: -70.1, accuracy: 50,
+                                         timestamp: start.addingTimeInterval(3))
 
         manager.updateDistance(from: goodLocation)
         #expect(manager.totalDistance == 0)  // First fix adds no distance
 
-        manager.lastLocation = makeCLLocation(latitude: 40.0, longitude: -70.0, accuracy: 15)
-        manager.updateDistance(from: makeCLLocation(latitude: 40.005, longitude: -70.005, accuracy: 10))
+        manager.lastLocation = makeCLLocation(latitude: 40.0, longitude: -70.0, accuracy: 15,
+                                              timestamp: start.addingTimeInterval(1))
+        manager.updateDistance(from: makeCLLocation(latitude: 40.005, longitude: -70.005, accuracy: 10,
+                                                    timestamp: start.addingTimeInterval(2)))
         #expect(manager.totalDistance > 0)
 
         manager.updateDistance(from: badLocation)

@@ -1,14 +1,14 @@
 # Weatherstep Implementation Handoff
 
-**Last updated:** 2026-10-10
+**Last updated:** 2026-10-13
 **Repository:** `/Users/tonyl/Projects/Weatherstep`
 **Purpose:** continue the safety/comfort notifications, Live Activity, Dynamic Island, CMPedometer, HealthKit, and workout-route work from a Mac with Xcode access.
 
 ## Important current status
 
-The Mac compile-fix and unit-verification pass is complete using **Xcode 27.0 (27A5194q)** and the **iOS 27.0 iPhone 17 Pro Max simulator**. App/widget builds, `build-for-testing`, static analysis, and `git diff --check` pass. **103 Swift Testing tests across 11 suites pass** using the simulator's direct `xctest` runner.
+The v1 implementation pass is complete using **Xcode 27.0 (27A5194q)** and the **iOS 27.0 iPhone 17 Pro Max simulator**. The app/widget test build succeeds, and **130 Swift Testing tests across 15 suites pass** using the simulator's direct `xctest` runner. The code now includes official WeatherKit warning mapping, WeatherKit-only Release selection, real opt-in HealthKit daily metrics, a four-hour comfort timeline, a dedicated Settings/legal surface, and a privacy manifest.
 
-Normal `xcodebuild test` is still blocked by the local Xcode/CoreSimulator service connection (`DTServiceHubClient failed to bless service hub`); it timed out before executing tests, even after the simulator was recreated and with debugger attachment disabled. The shared scheme was restored. The direct runner loads the same built test bundle with the app dylib, but does not verify app-host launch or UI integration. See the reproducible command below.
+Normal `xcodebuild test` was retried on 2026-10-13 with a long timeout and reached test launch, but remains blocked by the local Xcode/CoreSimulator service connection (`DTServiceHubClient failed to bless service hub`); the test runner hung before establishing its app-host connection. The direct runner loads the same built test bundle with the app dylib, but does not verify app-host launch or UI integration. See the reproducible command below.
 
 Physical-device HealthKit permissions/route writing, motion, notification delivery, and Lock Screen/Dynamic Island behavior remain unverified. Checkboxes in `TASKS.md` distinguish implemented behavior from these device checks.
 
@@ -27,6 +27,9 @@ The repository already had uncommitted work before this session. Preserve it. Do
 - Made Live Activity expiry respect the weather timestamp even when newer sensor heartbeats arrive. Added compact/minimal/completed preview definitions and fixed freshness in existing preview fixtures.
 - Added coverage for comfort thresholds/opt-in/priority, notification versions/races/retries/tap routing, step reconciliation and old callbacks, route filtering/preferences, export journaling/concurrency, shared Codable state, timer formatting, and update throttling.
 - Added `.gitignore` for generated `.build/` contents; preserved existing build artifacts and prior source work.
+- Added official WeatherKit warning/attribution mapping with stable provider-neutral IDs; unknown or non-English warnings remain visible instead of being guessed or suppressed.
+- Added real HealthKit distance/active-energy/hourly reads behind an explicit Settings opt-in; removed generated dashboard calorie data and added honest empty/error states.
+- Added the dedicated Settings tab, four-hour comfort timeline, offline legal document views, safety disclaimer, `PrivacyInfo.xcprivacy`, and hosting/App Store/GDPR preparation documents.
 
 ---
 
@@ -323,7 +326,7 @@ SIMCTL_CHILD_DYLD_FRAMEWORK_PATH="$DEVELOPER/Platforms/iPhoneSimulator.platform/
   "$APP/PlugIns/WeatherstepTests.xctest"
 ```
 
-Latest result: **103 tests in 11 suites passed**. The initial XCTest “Executed 0 tests” line is expected: these are Swift Testing tests, whose discovery/results follow it. No successful app-host `.xcresult` was produced by this fallback.
+Latest result: **130 tests in 15 suites passed**. The initial XCTest “Executed 0 tests” line is expected: these are Swift Testing tests, whose discovery/results follow it. No successful app-host `.xcresult` was produced by this fallback.
 
 ### Run static checks
 
@@ -465,4 +468,12 @@ Generated `.build/dd/` and the new `.build/xcode-app/`, `.build/xcode-widget/`, 
 
 ## Recommended next action
 
-Resolve the local Xcode test-service/app-host launch issue and run the normal scheme test action, then perform the physical-device checklist above. Prioritize route-permission denial/retry, locked-screen motion/GPS updates, safety-versus-comfort delivery, and immediate stop/start session isolation. Review the added widget previews visually. The compile/unit-test pass is complete; real HealthKit and ActivityKit behavior is the next integration gate.
+Treat the DTServiceHub/app-host failure as a local Xcode/CoreSimulator issue to
+investigate separately; the direct simulator runner is currently the verified
+automated fallback. Next perform the physical-device checklist above. Prioritize
+WeatherKit entitlement/runtime access, route-permission denial/retry,
+locked-screen motion/GPS updates, safety-versus-comfort delivery, immediate
+stop/start session isolation, and the new Settings/legal screens. Review the
+Lock Screen/Dynamic Island previews visually. The compile/unit-test pass is
+complete; real HealthKit, WeatherKit, and ActivityKit behavior is the next
+integration gate.

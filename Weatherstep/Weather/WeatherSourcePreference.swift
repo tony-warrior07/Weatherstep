@@ -1,14 +1,28 @@
 import Foundation
 
+/// Build-time source policy, injectable so Release behavior can be asserted by
+/// Debug tests without changing the compiled configuration.
+enum WeatherSourceBuildPolicy: Equatable, Sendable {
+    case debug
+    case release
+
+    static var current: Self {
+        #if DEBUG
+        return .debug
+        #else
+        return .release
+        #endif
+    }
+}
+
 /// Which weather source the app should use, as chosen by the user (DEBUG menu)
 /// or by default.
 enum WeatherSourcePreference: String, CaseIterable, Codable, Sendable {
-    /// Try WeatherKit and fall back to Open-Meteo when WeatherKit isn't usable
-    /// here. The default, so the app works today and silently upgrades the
-    /// moment the WeatherKit entitlement exists.
+    /// In Debug, try WeatherKit and fall back to Open-Meteo when it isn't usable
+    /// here. Release source selection is governed by `candidateSources`.
     case automatic
-    /// WeatherKit only. Fails loudly rather than being answered by another
-    /// service — useful to confirm the real data path once the entitlement lands.
+    /// WeatherKit only. Fails visibly rather than being answered by another
+    /// service.
     case weatherKit
     /// Open-Meteo only. Real data for development, no API key needed.
     case openMeteo
@@ -40,9 +54,22 @@ enum WeatherSourcePreference: String, CaseIterable, Codable, Sendable {
     }
 
     /// The sources to attempt, in order.
-    /// - Parameter weatherKitUsable: false once a WeatherKit call has failed for
-    ///   this launch, so we don't pay for a known-doomed request on every refresh.
-    func candidateSources(weatherKitUsable: Bool) -> [WeatherSource] {
+    ///
+    /// Release has one source by policy, regardless of a stored or explicit
+    /// preference. Debug retains the fallback and sample-data behavior used by
+    /// development and tests. The injected policy, rather than the test target's
+    /// own compilation mode, controls this pure selection function.
+    ///
+    /// - Parameters:
+    ///   - weatherKitUsable: false once a WeatherKit call has failed as
+    ///     unavailable for this launch.
+    ///   - buildPolicy: injectable to test both configurations from Debug.
+    func candidateSources(
+        weatherKitUsable: Bool,
+        buildPolicy: WeatherSourceBuildPolicy = .current
+    ) -> [WeatherSource] {
+        guard buildPolicy == .debug else { return [.weatherKit] }
+
         let sources: [WeatherSource]
         switch self {
         case .automatic: sources = weatherKitUsable ? [.weatherKit, .openMeteo] : [.openMeteo]
@@ -50,7 +77,7 @@ enum WeatherSourcePreference: String, CaseIterable, Codable, Sendable {
         case .openMeteo: sources = [.openMeteo]
         case .mock:      sources = [.mock]
         }
-        return Self.allowsMock ? sources : sources.filter { $0 != .mock }
+        return sources
     }
 
     // MARK: Persistence

@@ -19,7 +19,12 @@ private struct WeatherstepTabs: View {
         TabView(selection: $selectedTab) {
             Tab("Dashboard", systemImage: "gauge.medium", value: 0) {
                 ContentView(healthKitManager: coordinator.health, workoutManager: coordinator.workout,
-                            weatherStore: weatherStore)
+                            weatherStore: weatherStore,
+                            onQuickStart: {
+                                selectedTab = 1
+                                coordinator.workout.startSession()
+                            },
+                            onOpenSettings: { selectedTab = 2 })
             }
             Tab("Workout", systemImage: "figure.run", value: 1) {
                 WorkoutSessionView(manager: coordinator.workout, weatherStore: weatherStore)
@@ -27,6 +32,10 @@ private struct WeatherstepTabs: View {
                         WorkoutServiceStatus(manager: coordinator.workout, exporter: coordinator.exporter,
                                              notifications: coordinator.notifications, activity: coordinator.activity)
                     }
+            }
+            Tab("Settings", systemImage: "gearshape", value: 2) {
+                SettingsView(healthKitManager: coordinator.health, weatherStore: weatherStore,
+                             workoutManager: coordinator.workout, notifications: coordinator.notifications)
             }
         }
         .environment(\.weatherPalette, Theme.palette(for: weatherStore.forecast))

@@ -29,6 +29,29 @@ struct SafetyAlertBanner: View {
                     // Alerts carry real sentences; let them wrap rather than
                     // truncate.
                     .fixedSize(horizontal: false, vertical: true)
+
+                if let source = alert.source, !source.isEmpty {
+                    Label("Official warning · \(source)", systemImage: "building.columns.fill")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if alert.detailsURL != nil {
+                    Text("Official warning")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("Forecast-derived guidance")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+
+                if let detailsURL = alert.detailsURL {
+                    Link(destination: detailsURL) {
+                        Label("View official details", systemImage: "arrow.up.right.square")
+                            .font(.caption.weight(.medium))
+                    }
+                    .accessibilityHint("Opens the official warning details")
+                }
             }
 
             Spacer(minLength: 0)

@@ -42,8 +42,11 @@ combination is the actual product bet.
 ## 4. Product Decisions (from mentor/team review)
 
 - **Safety alerts vs. comfort forecasting, split:**
-  - *Safety* (always on, not user-togglable): lightning, flash flood risk,
-    severe wind, extreme cold/heat.
+  - *Safety* (always on, not user-togglable): official government warnings,
+    forecast-derived lightning, severe wind, extreme cold/heat, heavy rain,
+    and reduced visibility. Weatherstep does not infer flash-flood risk from
+    precipitation probability; flood wording is shown only when an official
+    warning supplies it.
   - *Comfort forecasting* (opt-in/toggleable): the duration-tailored
     "sunny now, rain by mile 4" timeline — respects that some users prefer
     not knowing in advance.
@@ -80,9 +83,9 @@ combination is the actual product bet.
 | Predictive Session Weather | WeatherKit, behind `WeatherProvider` | Safety alerts + opt-in duration-tailored comfort timeline |
 | Glanceable UI & Alerts | ActivityKit / WidgetKit | Lock Screen & Dynamic Island safety alerts |
 | Dashboard | SwiftUI / Swift Charts | Step counter, activity-calories chart |
-| Data residency | On-device only (v1) | No backend, no accounts, no cloud sync — see PRIVACY.md |
+| Data residency | No Weatherstep backend (v1) | App data and preferences stay on-device; Apple HealthKit, WeatherKit, and MapKit receive only the service requests described in PRIVACY.md |
 
-## 6. User Validation Plan (do before the WeatherKit milestone)
+## 6. User Validation Plan (required before public product validation)
 
 Talk to 10–15 real runners/hikers — not team members or mentors. One core
 question: *"How do you currently decide whether conditions will be okay
@@ -95,31 +98,38 @@ mid-session has actually happened to them, and their gut reaction to the
 safety/comfort split concept described in plain language (not a
 prototype — a one-paragraph description is enough at this stage).
 
-**Gate:** do not start the WeatherKit integration milestone until this is
-done and the findings are written up somewhere (even a short notes doc).
+**Gate:** this research is still open. The debug implementation proceeded so
+the app can be tested end-to-end, but Weatherstep must not claim that the
+safety/comfort concept is validated until the interviews and findings exist.
 
 ## 7. Version Scope
 
 ### v1 — MVP (validates whether the app is worth continuing)
-- Daily step count, distance, active calories — **done**
-- ONE workout mode only (running or hiking)
+- Daily step count, distance, active calories — **code done; HealthKit opt-in
+  and physical-device verification pending**
+- ONE workout mode only — **running**
 - Open Workout session tracking (GPS start/stop/elapsed/distance) — **done**
 - User validation (Section 6) — **not done, gates the next item**
-- Safety alerts (always on) + comfort forecasting (opt-in duration-tailored
-  timeline), behind `WeatherProvider`
-- Live Activity / Dynamic Island safety alerts
+- Safety alerts (always on) plus official WeatherKit warnings and comfort
+  forecasting (opt-in four-hour timeline), behind `WeatherProvider` — **code
+  done; WeatherKit capability/runtime verification pending**
+- Live Activity / Dynamic Island safety alerts — **code done; visual/device
+  review pending**
 - Live workout duration, distance, and session-step metrics using a hybrid
-  CMPedometer/HealthKit strategy
+  CMPedometer/HealthKit strategy — **code done; device verification pending**
 - Local safety notifications for newly detected session alerts, deduplicated per
-  workout
+  workout — **code done; OS delivery verification pending**
 - Completed workout export to Apple Health as an `HKWorkout` record; Weatherstep
-  does not write duplicate step samples
-- Next-1-hour forecast for open/no-goal sessions
-- Basic dashboard: step/calorie chart, quick-start button — **done**
-- Static (non-animated) weather-state theming
-- Compliance baseline (see PRIVACY.md / IMPRESSUM.md): Privacy Policy
-  hosted, Impressum screen, `PrivacyInfo.xcprivacy`, App Store Connect
-  privacy label, safety disclaimer in-app
+  does not write duplicate step samples — **code done; device verification
+  pending**
+- Next-1-hour forecast for open/no-goal sessions — **done in code**
+- Basic dashboard: real HealthKit activity metrics, weather header, timeline,
+  map, calorie chart, and quick-start button — **code done**
+- Static (non-animated) weather-state theming — **done in code**
+- Compliance baseline: bundled full Privacy Policy and Impressum screens,
+  `PrivacyInfo.xcprivacy`, safety disclaimer, and working App Store privacy/GDPR
+  preparation — **code/docs done; public URL, App Store Connect entry, and
+  legal review pending**
 
 **Timeline:** ~4–6 months part-time (10–15 hrs/week), or ~6–10 weeks near
 full-time. Still the only version worth a hard timeline commitment.
@@ -186,6 +196,11 @@ full-time. Still the only version worth a hard timeline commitment.
 - Legal form for Impressum (individual vs. UG/GmbH via Business@school) —
   using individual template for now, upgrade later if the team
   incorporates
+- Public Privacy Policy host (GitHub Pages vs. personal domain) —
+  `docs/privacy.html` is prepared; the GitHub account issue must be resolved
+  or another HTTPS host selected before submission
+- Apple Developer Program membership and WeatherKit capability — pending;
+  simulator/provider mapping is not runtime entitlement verification
 - Whether the Business@school team ultimately uses Weatherstep as their
   phase 3 product, or Tony continues it independently either way (mentors
   explicitly said: keep building regardless)

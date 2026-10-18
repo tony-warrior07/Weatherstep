@@ -31,6 +31,7 @@ final class WorkoutCoordinator: ObservableObject {
 
     func foregrounded() {
         workout.refreshElapsedTime()
+        health.refreshIfEnabled()
         notifications.refreshAuthorization()
         if workout.isTracking {
             nextWeatherRefresh = .distantPast
@@ -43,7 +44,10 @@ final class WorkoutCoordinator: ObservableObject {
     private func start() {
         guard let id = workout.sessionIdentifier, let start = workout.sessionStart else { return }
         notifications.beginSession(id: id)
-        health.requestAuthorization()
+        // Daily/session HealthKit reads are an explicit Settings opt-in. The
+        // pedometer remains the live workout source when that opt-in is off;
+        // Apple Health export asks separately when the workout ends.
+        health.refreshIfEnabled()
         activity.start(sessionIdentifier: id, sessionStart: start, distanceMeters: workout.totalDistance,
                        steps: workout.displayedSessionSteps, forecast: weather.forecast,
                        alert: freshWeather ? weather.activityAlert : nil, weatherUpdatedAt: weather.forecastLoadedAt)
@@ -88,12 +92,13 @@ final class WorkoutCoordinator: ObservableObject {
                 self.publish()
             }
         }
-        if now >= nextHealthRefresh, healthTask == nil {
+        if health.healthAccessEnabled, now >= nextHealthRefresh, healthTask == nil {
             nextHealthRefresh = now.addingTimeInterval(60)
             healthTask = Task { [weak self] in
                 guard let self else { return }
                 let steps = await self.health.fetchSessionSteps(from: start, to: now)
                 self.healthTask = nil
+                guard self.health.healthAccessEnabled else { return }
                 self.workout.updateHealthKitSessionSteps(steps, for: id)
             }
         }
@@ -109,7 +114,12 @@ final class WorkoutCoordinator: ObservableObject {
         Task { await exporter.export(summary: summary) }
         Task {
             async let motion = workout.finalMotionSteps(for: summary)
-            async let healthSteps = health.fetchSessionSteps(from: summary.startDate, to: summary.endDate)
+            let healthSteps: Int?
+            if health.healthAccessEnabled {
+                healthSteps = await health.fetchSessionSteps(from: summary.startDate, to: summary.endDate)
+            } else {
+                healthSteps = nil
+            }
             let reconciled = await summary.reconciled(motion: motion, health: healthSteps)
             workout.finalizeSession(reconciled)
         }

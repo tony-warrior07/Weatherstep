@@ -436,7 +436,7 @@
 				INFOPLIST_FILE = Weatherstep/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Weatherstep;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "We use your step data to track your daily activity.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Weatherstep reads steps, walking distance, and active calories to show your daily activity and reconcile running workouts.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Weatherstep saves completed workouts to Apple Health.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Used for local weather and to track GPS distance during your workout, including while the screen is locked.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Used to count steps during an active Weatherstep workout.";
@@ -485,7 +485,7 @@
 				INFOPLIST_FILE = Weatherstep/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Weatherstep;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "We use your step data to track your daily activity.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Weatherstep reads steps, walking distance, and active calories to show your daily activity and reconcile running workouts.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Weatherstep saves completed workouts to Apple Health.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Used for local weather and to track GPS distance during your workout, including while the screen is locked.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Used to count steps during an active Weatherstep workout.";

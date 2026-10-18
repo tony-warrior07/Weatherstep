@@ -45,17 +45,30 @@ struct WeatherSourcePreferenceTests {
         #expect(WeatherSourcePreference.openMeteo.candidateSources(weatherKitUsable: true) == [.openMeteo])
     }
 
+    @Test func releasePolicyAlwaysSelectsWeatherKit() {
+        for preference in WeatherSourcePreference.allCases {
+            #expect(preference.candidateSources(weatherKitUsable: true, buildPolicy: .release) == [.weatherKit])
+            #expect(preference.candidateSources(weatherKitUsable: false, buildPolicy: .release) == [.weatherKit])
+        }
+    }
+
+    @Test func debugPolicyPreservesTheDevelopmentFallback() {
+        #expect(WeatherSourcePreference.automatic.candidateSources(weatherKitUsable: true, buildPolicy: .debug) == [.weatherKit, .openMeteo])
+        #expect(WeatherSourcePreference.automatic.candidateSources(weatherKitUsable: false, buildPolicy: .debug) == [.openMeteo])
+        #expect(WeatherSourcePreference.openMeteo.candidateSources(weatherKitUsable: true, buildPolicy: .debug) == [.openMeteo])
+        #expect(WeatherSourcePreference.mock.candidateSources(weatherKitUsable: true, buildPolicy: .debug) == [.mock])
+    }
+
     // Release builds must never serve sample data, even if a preference left
-    // over from a debug session says otherwise. `allowsMock` is true under the
-    // Debug test configuration, so the guard is asserted through the same flag
-    // the production code uses rather than by faking a Release build.
+    // over from a debug session says otherwise. The release policy routes the
+    // request to WeatherKit, while the Debug policy retains the explicit mock.
     @Test func mockIsOnlyOfferedWhenAllowed() {
         let candidates = WeatherSourcePreference.mock.candidateSources(weatherKitUsable: true)
 
         if WeatherSourcePreference.allowsMock {
             #expect(candidates == [.mock])
         } else {
-            #expect(candidates.isEmpty)
+            #expect(candidates == [.weatherKit])
         }
     }
 

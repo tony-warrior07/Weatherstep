@@ -77,18 +77,28 @@ nonisolated struct SafetyAlert: Identifiable, Codable, Hashable, Sendable {
     let systemImage: String
     /// Optional for decoding activities created by an older app version.
     let category: WeatherAlertCategory?
+    /// Forecast occurrence time; official warnings do not populate this from
+    /// provider metadata because that date is the request time, not onset.
     let effectiveAt: Date?
+    /// Present for official warnings; nil marks forecast-derived guidance.
+    let source: String?
+    /// Deep link to the official warning, when the provider supplied one.
+    let detailsURL: URL?
 
     var isComfort: Bool { category == .comfort }
     var categoryLabel: String { isComfort ? "Comfort" : severity.label }
 
     /// Changed guidance, severity, or forecast occurrence is a new event.
     var notificationVersion: String {
-        "\(category?.rawValue ?? "safety").\(id).\(severity.rawValue).\(title).\(message).\(effectiveAt?.timeIntervalSince1970 ?? 0)"
+        var version = "\(category?.rawValue ?? "safety").\(id).\(severity.rawValue).\(title).\(message).\(effectiveAt?.timeIntervalSince1970 ?? 0)"
+        if let source { version += ".source.\(source)" }
+        if let detailsURL { version += ".details.\(detailsURL.absoluteString)" }
+        return version
     }
 
     init(id: String, title: String, message: String, severity: SafetySeverity, systemImage: String,
-         category: WeatherAlertCategory = .safety, effectiveAt: Date? = nil) {
+         category: WeatherAlertCategory = .safety, effectiveAt: Date? = nil,
+         source: String? = nil, detailsURL: URL? = nil) {
         self.id = id
         self.title = title
         self.message = message
@@ -96,5 +106,39 @@ nonisolated struct SafetyAlert: Identifiable, Codable, Hashable, Sendable {
         self.systemImage = systemImage
         self.category = category
         self.effectiveAt = effectiveAt
+        self.source = source
+        self.detailsURL = detailsURL
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, message, severity, systemImage, category, effectiveAt, source, detailsURL
+    }
+
+    /// Explicitly decode optional additions so Live Activity state written by
+    /// older app versions remains valid when the widget sees it.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        title = try container.decode(String.self, forKey: .title)
+        message = try container.decode(String.self, forKey: .message)
+        severity = try container.decode(SafetySeverity.self, forKey: .severity)
+        systemImage = try container.decode(String.self, forKey: .systemImage)
+        category = try container.decodeIfPresent(WeatherAlertCategory.self, forKey: .category)
+        effectiveAt = try container.decodeIfPresent(Date.self, forKey: .effectiveAt)
+        source = try container.decodeIfPresent(String.self, forKey: .source)
+        detailsURL = try container.decodeIfPresent(URL.self, forKey: .detailsURL)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(title, forKey: .title)
+        try container.encode(message, forKey: .message)
+        try container.encode(severity, forKey: .severity)
+        try container.encode(systemImage, forKey: .systemImage)
+        try container.encodeIfPresent(category, forKey: .category)
+        try container.encodeIfPresent(effectiveAt, forKey: .effectiveAt)
+        try container.encodeIfPresent(source, forKey: .source)
+        try container.encodeIfPresent(detailsURL, forKey: .detailsURL)
     }
 }
