@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy — Weatherstep</title>
+  <style>
+    :root { color-scheme: light dark; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body { margin: 0; line-height: 1.6; background: Canvas; color: CanvasText; }
+    main { max-width: 760px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    h1, h2, h3 { line-height: 1.25; }
+    h1 { margin-top: 0; }
+    .draft { padding: .8rem 1rem; border-left: 4px solid #8b5cf6; background: color-mix(in srgb, CanvasText 8%, Canvas); }
+    a { color: LinkText; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  </style>
+</head>
+<body>
+<main>
+  <p class="draft"><strong>Draft — not final legal text.</strong> This describes the current v1 implementation. Have it reviewed before publishing live or submitting to the App Store.</p>
+  <h1>Privacy Policy — Weatherstep</h1>
+  <p><strong>Last updated:</strong> 13th October, 2026</p>
+
+  <h2>1. Who is responsible for your data</h2>
+  <p>Tony-Ethan Quentin Lübeck, Hofeweg 10, 02828 Görlitz, <a href="mailto:tonyluebeck15@icloud.com">tonyluebeck15@icloud.com</a> (“we”, “us”) is the data controller for Weatherstep under the GDPR and, where applicable, other regional privacy laws.</p>
+
+  <h2>2. What data we collect and why</h2>
+  <h3>a) Step count and health activity</h3>
+  <ul>
+    <li><strong>Purpose:</strong> display daily steps, walking/running distance, and active calories; reconcile live workout steps; and save a completed running workout to Apple Health when you grant write access.</li>
+    <li><strong>Legal basis:</strong> Art. 6(1)(b) and Art. 9(2)(a) GDPR (app functionality and explicit consent through iOS HealthKit and Core Motion permission prompts).</li>
+    <li><strong>Storage:</strong> daily activity is read from and remains in Apple HealthKit on your device. Weatherstep only performs these reads after you enable Apple Health activity in the app. During an active session, Core Motion supplies a low-latency step count for the workout screen and Live Activity. A completed running workout may contain activity type, duration, GPS distance, and optionally its GPS route.</li>
+  </ul>
+  <p>Weatherstep does <strong>not</strong> write the session step count back as a separate HealthKit step sample, because Apple Health already receives steps from the iPhone and Apple Watch. Weatherstep does not transmit HealthKit or Core Motion values to us or any other party, and we do not operate a server that stores them.</p>
+
+  <h3>b) Location data</h3>
+  <ul>
+    <li><strong>Purpose:</strong> obtain a location-specific forecast, calculate distance during an active running workout, and optionally attach the recorded route to the Apple Health workout.</li>
+    <li><strong>Legal basis:</strong> Art. 6(1)(b) GDPR and your explicit consent via iOS’s location permission prompt.</li>
+    <li><strong>Storage:</strong> the dashboard weather request uses a coarse location fix. During an active workout, GPS fixes and route points are processed on your device and stop when the workout ends. Route points are sent to Apple Health only when you enable route export and grant the relevant permission.</li>
+  </ul>
+  <p>Weather forecast coordinates are sent to Apple WeatherKit. The selected map center is sent to Apple MapKit/Maps to return map imagery. See <a href="https://www.apple.com/legal/privacy/data/en/weather/">Apple’s Weather &amp; Privacy page</a> and <a href="https://www.apple.com/legal/privacy/en-ww/">Apple’s Privacy Policy</a> for Apple’s handling of these requests. Weatherstep does not store a location history or transmit the workout route to a Weatherstep server.</p>
+
+  <h3>c) App settings and local export journals</h3>
+  <p>Preferences such as Apple Health access, comfort forecasts, route export, and development weather-source settings are stored locally in <code>UserDefaults</code>. Weatherstep also stores local session identifiers so a completed workout or route is not written twice. These identifiers are not uploaded to Weatherstep.</p>
+
+  <h3>d) Notifications and Live Activities</h3>
+  <p>Safety notifications and Lock Screen/Dynamic Island state are generated on the device. Weatherstep does not operate a remote push service or transmit notification content to its own server.</p>
+
+  <h2>3. Data we do not collect</h2>
+  <p>We do not use analytics, advertising, or tracking technology. We do not require or create user accounts. We do not sell your data. Public Release builds use WeatherKit for weather data; Open-Meteo is retained only for local development/testing.</p>
+
+  <h2>4. Children’s privacy</h2>
+  <p>Weatherstep is not directed at children under 16 and we do not knowingly collect personal data from children under that age. If you believe a child has provided personal data to us, contact us using the details in Section 1.</p>
+
+  <h2>5. Your rights</h2>
+  <p>Depending on your location, you may have rights including access, correction, deletion, data portability, restriction of processing, and the right to withdraw consent. Because HealthKit and local workout route data are not stored by Weatherstep, most rights can be exercised through iOS Settings, Apple Health, or by deleting the app. For any other request, contact <a href="mailto:tonyluebeck15@icloud.com">tonyluebeck15@icloud.com</a>.</p>
+  <h3>EU/EEA and UK users</h3>
+  <p>You have the right to lodge a complaint with your national data protection supervisory authority (in Germany: the authority responsible for Saxony).</p>
+
+  <h3>Users outside the EU/EEA/UK</h3>
+  <p>Weatherstep is available worldwide via the App Store. The processing described above applies the same way regardless of where you use the app. If your local law gives you additional rights not described here, contact us and we will do our best to accommodate your request even where not strictly required.</p>
+
+  <h2>6. Data retention</h2>
+  <p>We do not retain data on a Weatherstep server. HealthKit data and exported workouts remain under your control in Apple Health. Preferences and export journal identifiers remain in local app storage until you change them, delete the app, or reset the app’s data. GPS route points remain in the completed in-memory session summary until the app finishes its export flow.</p>
+
+  <h2>7. Safety disclaimer</h2>
+  <p>Weatherstep’s weather information and alerts, including severe-weather safety alerts, are provided for general informational purposes and are <strong>not</strong> a substitute for official warnings from your national meteorological service (in Germany: Deutscher Wetterdienst, DWD; consult your local equivalent elsewhere). Always use your own judgment and consult official sources for conditions that could affect your safety.</p>
+
+  <h2>8. Changes to this policy</h2>
+  <p>We will update this policy if what we collect or how we process it changes, and will update the date at the top accordingly.</p>
+
+  <h2>9. Contact</h2>
+  <address>
+    Tony-Ethan Quentin Lübeck<br>
+    <a href="mailto:tonyluebeck15@icloud.com">tonyluebeck15@icloud.com</a><br>
+    Hofeweg 10<br>
+    02828 Görlitz
+  </address>
+</main>
+</body>
+</html>
