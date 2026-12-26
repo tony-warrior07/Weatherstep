@@ -18,6 +18,7 @@
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "5AB0B6F5302A086F00C5D140"
                BuildableName = "WeatherstepWidgets.appex"
+               BlueprintName = "WeatherstepWidgets"
                ReferencedContainer = "container:Weatherstep.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -31,6 +32,7 @@
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "000000000000000100000000"
                BuildableName = "Weatherstep.app"
+               BlueprintName = "Weatherstep"
                ReferencedContainer = "container:Weatherstep.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -63,6 +65,7 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "5AB0B6F5302A086F00C5D140"
             BuildableName = "WeatherstepWidgets.appex"
+            BlueprintName = "WeatherstepWidgets"
             ReferencedContainer = "container:Weatherstep.xcodeproj">
          </BuildableReference>
       </RemoteRunnable>
@@ -71,6 +74,7 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "000000000000000100000000"
             BuildableName = "Weatherstep.app"
+            BlueprintName = "Weatherstep"
             ReferencedContainer = "container:Weatherstep.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
@@ -98,7 +102,6 @@
       savedToolIdentifier = ""
       useCustomWorkingDirectory = "NO"
       debugDocumentVersioning = "YES"
-      askForAppToLaunch = "Yes"
       launchAutomaticallySubstyle = "2">
       <BuildableProductRunnable
          runnableDebuggingMode = "0">
@@ -106,6 +109,7 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "000000000000000100000000"
             BuildableName = "Weatherstep.app"
+            BlueprintName = "Weatherstep"
             ReferencedContainer = "container:Weatherstep.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>

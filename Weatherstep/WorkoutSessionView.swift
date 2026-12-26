@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreLocation
 
 // Workout screen: live timer + distance, next-hour conditions, safety alerts,
 // route map, and one prominent start/stop control. Apple design philosophy —
@@ -240,3 +241,4 @@ struct WorkoutSessionView: View {
     return WorkoutSessionView(manager: manager, weatherStore: store)
         .environment(\.weatherPalette, Theme.palette(for: .thunderstorm, isDaylight: true))
 }
+

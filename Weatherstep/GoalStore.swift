@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 
 /// Persists daily and workout goals so they survive app restarts.
 final class GoalStore: ObservableObject {
@@ -13,3 +14,4 @@ final class GoalStore: ObservableObject {
         }
     }
 }
+

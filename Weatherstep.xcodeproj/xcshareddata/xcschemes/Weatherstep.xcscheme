@@ -17,6 +17,7 @@
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "000000000000000100000000"
                BuildableName = "Weatherstep.app"
+               BlueprintName = "Weatherstep"
                ReferencedContainer = "container:Weatherstep.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -36,6 +37,7 @@
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "5A75A3F630499A3E006CD98B"
                BuildableName = "WeatherstepTests.xctest"
+               BlueprintName = "WeatherstepTests"
                ReferencedContainer = "container:Weatherstep.xcodeproj">
             </BuildableReference>
          </TestableReference>
@@ -58,6 +60,7 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "000000000000000100000000"
             BuildableName = "Weatherstep.app"
+            BlueprintName = "Weatherstep"
             ReferencedContainer = "container:Weatherstep.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
@@ -74,6 +77,7 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "000000000000000100000000"
             BuildableName = "Weatherstep.app"
+            BlueprintName = "Weatherstep"
             ReferencedContainer = "container:Weatherstep.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>

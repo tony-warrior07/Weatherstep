@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import CoreLocation
 
 struct RootView: View {
     @StateObject private var coordinator = WorkoutCoordinator()
@@ -92,3 +93,4 @@ private struct WorkoutServiceStatus: View {
 }
 
 #Preview { RootView() }
+

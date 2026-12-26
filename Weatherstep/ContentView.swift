@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreLocation
 
 // Dashboard: weather header, hero step count, live session metrics, map snapshot,
 // calorie chart. Apple design philosophy — clarity (one hero number), deference
